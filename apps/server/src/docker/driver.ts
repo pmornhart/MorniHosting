@@ -61,6 +61,8 @@ export interface HostDockerInfo {
   readonly name: string;
   readonly cpus: number;
   readonly memoryBytes: number;
+  /** A made-up machine (fake driver: demo and tests) – its RAM is not capped at the real machine's. */
+  readonly simulated?: boolean;
 }
 
 export type PullProgress = (percent: number | null, status: string) => void;
