@@ -1,5 +1,6 @@
 import type { AppContext } from '../context.js';
 import { MS_PER_MINUTE } from '../lib/units.js';
+import { scriptCommand } from '@mornihosting/shared';
 import type { AlertService } from '../alerts/service.js';
 import type { NetbirdExit } from './exit.js';
 import type { NetbirdAutomation } from './service.js';
