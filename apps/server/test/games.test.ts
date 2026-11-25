@@ -1,7 +1,8 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- tests compare against literal expected values */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   CREATABLE_SOFTWARE,
   GAME_IDS,
@@ -189,14 +190,21 @@ describe('Factorio with the fake driver', () => {
   });
 });
 
+/** The simulated machine has 24 GB; the panel also caps it at the real RAM of the machine running the tests. */
+const ROOMY_MACHINE_BYTES = 64 * 1024 ** 3;
+
 describe.each(GAME_IDS.map((id) => [id]))('%s with the fake driver', (id) => {
   let t: TestApp;
   let s: Session;
   beforeEach(async () => {
+    // GitHub's runners for private repositories have about 7 GB – too little for Satisfactory's 12 GB package,
+    // which then (rightly) does not start. The test is about the game, not about the runner.
+    vi.spyOn(os, 'totalmem').mockReturnValue(ROOMY_MACHINE_BYTES);
     t = await createTestApp();
     s = await setupAdmin(t);
   });
   afterEach(async () => {
+    vi.restoreAllMocks();
     await t.cleanup();
   });
 
