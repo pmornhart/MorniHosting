@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Gibt auf einem selbst betriebenen NetBird-Server die Ports für Minecraft frei, einmal ausführen:
 #
-#   curl -fsSL https://raw.githubusercontent.com/pmornhart/MorniHosting/main/scripts/netbird-proxy-ports.sh | sudo bash
+#   read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/scripts/netbird-proxy-ports.sh?ref=main' && sudo bash "$f"
+#
+# Das Repo ist privat: der Befehl fragt nach deinem GitHub-Token (wird nicht angezeigt) und holt damit das Skript.
 #
 # Der netbird-proxy lässt von sich aus nur Port 443 durch. Das Skript findet den Container, legt neben seiner
 # docker-compose.yml eine Ergänzung mit den Port-Bereichen an (die Datei selbst bleibt unverändert), öffnet die
 # Ports in ufw oder firewalld, falls aktiv, und startet nur den Proxy neu.
-# Andere Bereiche: MC_TCP=25565-25600 MC_UDP=19132-19150 MC_VOICE=24454-24470 … | sudo -E bash
+# Andere Bereiche: … && sudo MC_TCP=25565-25600 MC_UDP=19132-19150 MC_VOICE=24454-24470 bash "$f"
 # MC_JAVA_UDP (Vorgabe wie MC_TCP): UDP auf den Java-Ports – der Voice-Chat am Velocity-Proxy hört dort (MoinMorni).
 # Ein zweiter Lauf ergänzt neue Bereiche, die bisherigen bleiben frei.
 #

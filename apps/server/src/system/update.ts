@@ -1,20 +1,24 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import type {
-  ChangeItem,
-  ChangeKind,
-  Changelog,
-  UpdateChange,
-  UpdateInfo,
-  UpdateRun,
+import {
+  TOKEN_WARN_DAYS,
+  type ChangeItem,
+  type ChangeKind,
+  type Changelog,
+  type GithubProblem,
+  type UpdateChange,
+  type UpdateInfo,
+  type UpdateRun,
 } from '@mornihosting/shared';
+import type { AlertService } from '../alerts/service.js';
 import type { Actor } from '../audit/service.js';
 import type { AppContext } from '../context.js';
-import { conflict } from '../lib/errors.js';
-import { createCache, fetchJson, UpstreamError } from '../lib/http-client.js';
-import { HTTP_NOT_FOUND } from '../lib/http-status.js';
-import { MS_PER_HOUR, MS_PER_MINUTE, nowIso } from '../lib/units.js';
+import { badRequest, conflict } from '../lib/errors.js';
+import { createCache, fetchResponse, upstreamToAppError, UpstreamError } from '../lib/http-client.js';
+import { HTTP_FORBIDDEN, HTTP_NOT_FOUND, HTTP_UNAUTHORIZED } from '../lib/http-status.js';
+import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE, nowIso } from '../lib/units.js';
+import { createGithubToken, EXPIRY_HEADER, parseExpiry } from './github-token.js';
 
 /**
  * Updates follow the update branch on GitHub (main): the panel knows the commit it was built from and asks
@@ -32,7 +36,7 @@ const STUCK_AFTER_MINUTES = 2;
 const STUCK_AFTER_MS = STUCK_AFTER_MINUTES * MS_PER_MINUTE;
 /** "Update finished" stays visible for a while after the panel came back. */
 const DONE_SHOWN_MS = MS_PER_HOUR;
-/** A failed check (no internet, GitHub's limit of 60 questions an hour) is not repeated at once. */
+/** A failed check (no internet, GitHub's limit of 60 questions an hour without token) is not repeated at once. */
 const FAILED_CHECK_MINUTES = 10;
 const FAILED_CHECK_MS = FAILED_CHECK_MINUTES * MS_PER_MINUTE;
 const MERGE_PREFIX = 'Merge ';
@@ -59,6 +63,9 @@ const VERSION_PARTS = 3;
 const DIGIT_BASE = 10;
 /** Commits fetched for it; some of them are merges. */
 const CHANGELOG_FETCH = 30;
+/** Days before the token runs out at which Discord gets a reminder (once each). */
+const REMIND_DAYS = [1, 3, 7, TOKEN_WARN_DAYS] as const;
+const ALERT_KEY = 'github-token';
 
 const commitSchema = z.object({
   sha: z.string(),
@@ -182,6 +189,7 @@ interface Latest {
   readonly url: string | null;
   readonly checkedAt: string;
   readonly checkFailed: boolean;
+  readonly checkProblem: GithubProblem | null;
 }
 
 export interface UpdateService {
@@ -191,6 +199,19 @@ export interface UpdateService {
   readonly request: (actor: Actor) => Promise<UpdateInfo>;
   /** The running version and the changes up to it (for "What's new"). */
   readonly changelog: () => Promise<Changelog>;
+  /** Checks a GitHub token with GitHub, keeps it and hands it to the machine for update.sh. */
+  readonly setToken: (token: string, actor: Actor) => Promise<UpdateInfo>;
+  /** Asks GitHub now and then on its own and reminds on Discord before the token runs out or when it stops working. */
+  readonly watch: () => Promise<void>;
+}
+
+/** Why GitHub said no, when the token (or the lack of one) is the reason. */
+function problemOf(err: unknown, withToken: boolean): GithubProblem | null {
+  const status = err instanceof UpstreamError ? err.status : null;
+  if (status === HTTP_NOT_FOUND) return withToken ? 'token_no_access' : 'private';
+  if (!withToken) return null;
+  if (status === HTTP_UNAUTHORIZED) return 'token_invalid';
+  return status === HTTP_FORBIDDEN ? 'token_no_access' : null;
 }
 
 function readJson<T>(file: string, schema: z.ZodType<T>): T | null {
@@ -201,7 +222,10 @@ function readJson<T>(file: string, schema: z.ZodType<T>): T | null {
   }
 }
 
-export function createUpdateService(ctx: AppContext): UpdateService {
+export function createUpdateService(
+  ctx: AppContext,
+  alerts?: Pick<AlertService, 'alert' | 'resolved'>,
+): UpdateService {
   const dir = path.join(ctx.config.dataDir, 'update');
   const requestFile = path.join(dir, 'request.json');
   const agentFile = path.join(dir, 'agent.json');
@@ -211,10 +235,23 @@ export function createUpdateService(ctx: AppContext): UpdateService {
   const failedCache = createCache<Latest>(FAILED_CHECK_MS);
   const { updateRepo: repo, updateBranch: branch } = ctx.config;
   const api = `https://api.github.com/repos/${repo}`;
-  const headers = { accept: 'application/vnd.github+json' };
+  const token = createGithubToken(ctx);
+  const headersFor = (key: string | null): Record<string, string> => ({
+    accept: 'application/vnd.github+json',
+    ...(key ? { authorization: `Bearer ${key}` } : {}),
+  });
+
+  /** Asks GitHub with the token (if there is one) and remembers when GitHub says it runs out. */
+  const github = async (url: string): Promise<unknown> => {
+    const key = token.get();
+    const response = await fetchResponse(url, { headers: headersFor(key) });
+    if (key) token.noteExpiry(response.headers.get(EXPIRY_HEADER));
+    if (!response.ok) throw new UpstreamError(url, response.status, `HTTP ${response.status}`);
+    return response.json();
+  };
 
   const ask = async (): Promise<Latest> => {
-    const head = commitSchema.parse(await fetchJson(`${api}/commits/${branch}`, { headers }));
+    const head = commitSchema.parse(await github(`${api}/commits/${branch}`));
     const current = versionOf(ctx.config.version);
     const newest = {
       latest: head.sha.slice(0, SHORT_SHA),
@@ -222,6 +259,7 @@ export function createUpdateService(ctx: AppContext): UpdateService {
       latestDate: head.commit.committer?.date ?? null,
       checkedAt: nowIso(),
       checkFailed: false,
+      checkProblem: null,
     };
     const base = baseRef(ctx.config.version);
     const unknown = {
@@ -234,7 +272,7 @@ export function createUpdateService(ctx: AppContext): UpdateService {
     if (!base) return { ...unknown, latestVersion: null, available: true };
     if (head.sha.startsWith(base)) return { ...unknown, available: false };
     try {
-      const diff = compareSchema.parse(await fetchJson(`${api}/compare/${base}...${head.sha}`, { headers }));
+      const diff = compareSchema.parse(await github(`${api}/compare/${base}...${head.sha}`));
       // Every update arrives as one merge into the branch: that is the step of the version number.
       const merges = diff.commits.filter((c) => c.commit.message.startsWith(MERGE_PREFIX)).length;
       const steps = diff.ahead_by > 0 ? Math.max(merges, 1) : 0;
@@ -277,6 +315,7 @@ export function createUpdateService(ctx: AppContext): UpdateService {
         url: null,
         checkedAt: nowIso(),
         checkFailed: true,
+        checkProblem: problemOf(err, token.get() !== null),
       };
       failedCache.set('latest', failed);
       return failed;
@@ -319,6 +358,8 @@ export function createUpdateService(ctx: AppContext): UpdateService {
       canSelfUpdate: fs.existsSync(agentFile),
       updating: current?.state === 'requested' || current?.state === 'running',
       run: current,
+      token: token.state(),
+      repo,
     };
     if (!ctx.settings.get().checkUpdates) {
       return {
@@ -332,9 +373,12 @@ export function createUpdateService(ctx: AppContext): UpdateService {
         url: null,
         checkedAt: null,
         checkFailed: false,
+        checkProblem: null,
       };
     }
-    return { ...base, ...(await latest(force)) };
+    const fresh = await latest(force);
+    // The token's end date may only be known after this check.
+    return { ...base, ...fresh, token: token.state() };
   };
 
   const changelogCache = createCache<Changelog>(MS_PER_HOUR);
@@ -350,9 +394,7 @@ export function createUpdateService(ctx: AppContext): UpdateService {
     try {
       const commits = z
         .array(commitSchema)
-        .parse(
-          await fetchJson(`${api}/commits?sha=${base ?? branch}&per_page=${CHANGELOG_FETCH}`, { headers }),
-        );
+        .parse(await github(`${api}/commits?sha=${base ?? branch}&per_page=${CHANGELOG_FETCH}`));
       const fresh: Changelog = {
         ...own,
         changes: commits
@@ -371,8 +413,65 @@ export function createUpdateService(ctx: AppContext): UpdateService {
     }
   };
 
+  const setToken = async (key: string, actor: Actor): Promise<UpdateInfo> => {
+    const response = await fetchResponse(api, { headers: headersFor(key) }).catch((err: unknown) => {
+      throw upstreamToAppError(err, 'github_unreachable');
+    });
+    if (response.status === HTTP_UNAUTHORIZED) throw badRequest('github_token_invalid');
+    if (!response.ok) throw badRequest('github_token_no_access', { repo });
+    token.save(key, parseExpiry(response.headers.get(EXPIRY_HEADER)));
+    ctx.audit.record(actor, 'panel.github_token', null, {});
+    cache.delete('latest');
+    failedCache.delete('latest');
+    changelogCache.delete('log');
+    return info(true);
+  };
+
+  /** The last reminder: which step before the end (days) or which problem, so each is said only once. */
+  const reminded = { step: '' };
+  const watch = async (): Promise<void> => {
+    if (!alerts || !ctx.settings.get().checkUpdates) return;
+    const fresh = await latest(false);
+    const { expiresAt } = token.state();
+    const daysLeft = expiresAt ? Math.ceil((Date.parse(expiresAt) - Date.now()) / MS_PER_DAY) : null;
+    const due = daysLeft === null ? undefined : REMIND_DAYS.find((days) => daysLeft <= days);
+    const step = fresh.checkProblem ?? (due === undefined ? '' : `days:${due}`);
+    if (step === reminded.step) return;
+    reminded.step = step;
+    if (!step) {
+      alerts.resolved(
+        ALERT_KEY,
+        'GitHub-Token wieder in Ordnung',
+        'Das Panel kann wieder nach Updates schauen.',
+      );
+      return;
+    }
+    const where = 'Im Panel unter Admin → Update einen neuen GitHub-Token eintragen.';
+    const texts: Record<string, { title: string; what: string }> = {
+      private: {
+        title: 'GitHub-Token fehlt',
+        what: `Das Repo ${repo} ist privat. Ohne GitHub-Token findet das Panel keine Updates.`,
+      },
+      token_invalid: {
+        title: 'GitHub-Token abgelaufen',
+        what: 'GitHub nimmt den Token nicht mehr an (abgelaufen oder gelöscht). Updates gehen erst wieder mit einem neuen.',
+      },
+      token_no_access: {
+        title: 'GitHub-Token ohne Zugriff',
+        what: `Der Token darf das Repo ${repo} nicht lesen. Beim Token „Contents: Read“ für dieses Repo erlauben.`,
+      },
+    };
+    const text = texts[step] ?? {
+      title: 'GitHub-Token läuft bald ab',
+      what: `Der GitHub-Token läuft ${daysLeft !== null && daysLeft <= 1 ? 'morgen' : `in ${daysLeft} Tagen`} ab. Danach findet das Panel keine Updates mehr.`,
+    };
+    alerts.alert({ key: ALERT_KEY, title: text.title, what: text.what, status: 'action', action: where });
+  };
+
   return {
     changelog,
+    setToken,
+    watch,
     info: () => info(),
     check: () => info(true),
     request: async (actor) => {

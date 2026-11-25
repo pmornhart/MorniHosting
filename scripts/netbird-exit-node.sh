@@ -2,7 +2,9 @@
 # MorniHosting: diesen Rechner (meist den NetBird-Server, z. B. einen VPS) zum NetBird-Ausgang machen.
 # Einmal als root ausführen – danach hält er sich selbst am Laufen:
 #
-#   bash -c "$(curl -fsSL https://raw.githubusercontent.com/pmornhart/MorniHosting/main/scripts/netbird-exit-node.sh)"
+#   read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/scripts/netbird-exit-node.sh?ref=main' && bash "$f"
+#
+# Das Repo ist privat: der Befehl fragt nach deinem GitHub-Token (wird nicht angezeigt) und holt damit das Skript.
 #
 # Was passiert:
 #   • NetBird-Agent da und verbunden? Sonst installieren bzw. "netbird up" (Setup-Key wird bei Bedarf gefragt)
@@ -15,7 +17,8 @@
 set -euo pipefail
 
 COMMAND="${1:-setup}"
-SCRIPT_URL="https://raw.githubusercontent.com/pmornhart/MorniHosting/main/scripts/netbird-exit-node.sh"
+# Nur nötig, wenn das Skript nicht als Datei läuft (bash -c "…"): dann holt es sich selbst – mit GH_TOKEN.
+SCRIPT_URL="https://api.github.com/repos/pmornhart/MorniHosting/contents/scripts/netbird-exit-node.sh?ref=main"
 INSTALLED="/usr/local/sbin/mornihosting-exit-node"
 UNIT_DIR="/etc/systemd/system"
 SYSCTL_FILE="/etc/sysctl.d/99-mornihosting-exit.conf"
@@ -130,7 +133,10 @@ install_units() {
   if [[ -f "${BASH_SOURCE[0]:-}" && "$(readlink -f "${BASH_SOURCE[0]}")" != "${INSTALLED}" ]]; then
     install -m 755 "${BASH_SOURCE[0]}" "${INSTALLED}"
   else
-    curl -fsSL "${SCRIPT_URL}" -o "${INSTALLED}.new" && install -m 755 "${INSTALLED}.new" "${INSTALLED}"
+    # Der Token geht über eine Konfig-Datei an curl, nie auf die Befehlszeile; ohne Token nur ohne Header.
+    curl -fsSL -K <(if [[ -n "${GH_TOKEN:-}" ]]; then printf 'header = "Authorization: Bearer %s"\n' "${GH_TOKEN}"; fi) \
+      -H 'Accept: application/vnd.github.raw+json' "${SCRIPT_URL}" -o "${INSTALLED}.new" &&
+      install -m 755 "${INSTALLED}.new" "${INSTALLED}"
     rm -f "${INSTALLED}.new"
   fi
   cat >"${UNIT_DIR}/mornihosting-exit-node.service" <<UNIT

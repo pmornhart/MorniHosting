@@ -132,8 +132,8 @@ footer { color: var(--muted); font-size: 13px; }
 <script type="application/json" id="data">
 {
   "goal": "Ein selbst gehostetes Panel für Minecraft-Server: alles, was man braucht, so einfach wie die Panels der großen Hoster.",
-  "updated": "2026-11-16T16:10:00+00:00",
-  "now": "NetBird für ein zweites Produkt: eigene Namen, gemeinsamer Ausgang, Spiel direkt auf der Domain.",
+  "updated": "2026-11-25T10:30:00+00:00",
+  "now": "Privates Repo: Updates und Einzeiler laufen über den GitHub-Token.",
   "steps": [
     {
       "title": "Vorbereitung",
@@ -594,9 +594,24 @@ footer { color: var(--muted); font-size: 13px; }
       "title": "NetBird für MoinMorni: Marke, gemeinsamer Ausgang, Spiel auf der Domain",
       "status": "fertig",
       "detail": "MH_BRAND benennt alles in NetBird (Netzwerk, Gruppe, Resources, Ausgang) – so teilen sich MorniHosting und MoinMorni ein NetBird-Konto und denselben IONOS-Ausgang, ohne sich anzufassen. Ein Server kann direkt auf der Domain liegen (Spieler tippen nur moinmorni.net), Voice-Chat am Velocity-Proxy jetzt auch über NetBird, Meldungen live über /api/ws, die NetBird-Karten einbettbar, Wächter für ein anderes Produkt einrichtbar – im Container und auf dem Proxmox-Host (eigener Host-Wächter je Produkt), UDP auf den Java-Ports im Port-Skript für selbst betriebenes NetBird. 453 Tests + 5 Playwright-Abläufe, NetBird nur nachgebaut."
+    },
+    {
+      "title": "Privates Repo: alles über den GitHub-Token",
+      "status": "fertig",
+      "detail": "Update-Prüfung, „Was ist neu?“, Updater (git pull), install.sh, Proxmox-Quick-Start, Dauerbetrieb und die Befehle für den NetBird-Server holen den Code mit einem GitHub-Token. Eintragen unter Admin → Updates (verschlüsselt, nie wieder angezeigt) oder MH_GITHUB_TOKEN in der .env; der Wächter übernimmt ihn in die .env. Discord-Erinnerung 14/7/3/1 Tag vor dem Ablauf und wenn GitHub ihn ablehnt. Einzeiler fragen nach dem Token, er steht nie auf einer Befehlszeile. 475 Tests."
     }
   ],
   "shots": [
+    {
+      "img": "progress/github-token-fehlt.webp",
+      "caption": "Updates ohne Token: Repo ist privat, Token eintragen",
+      "time": "2026-11-25T10:30:00+00:00"
+    },
+    {
+      "img": "progress/github-token-da.webp",
+      "caption": "Updates mit Token: eingerichtet, läuft am 20.11.2027 ab",
+      "time": "2026-11-25T10:30:00+00:00"
+    },
     {
       "img": "progress/team-dashboard.webp",
       "caption": "Team-Dashboard: Spieler, Gefängnis, Stumm, Banns",

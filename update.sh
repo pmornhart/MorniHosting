@@ -74,9 +74,25 @@ fi
 trap 'write_status "failed"; msg_error "Update fehlgeschlagen in Zeile ${LINENO}. Das Panel läuft in der alten Version weiter."' ERR
 cd "${INSTALL_DIR}"
 
+# Das Repo ist privat: git holt den Code mit dem GitHub-Token aus der .env (MH_GITHUB_TOKEN). Einen Token,
+# den jemand im Panel eingetragen hat, übernimmt erst scripts/github-token.sh in die .env.
+github_git() {
+  if [[ -f scripts/github-token.sh ]]; then
+    bash scripts/github-token.sh git .env "$@"
+  else
+    GIT_TERMINAL_PROMPT=0 git "$@"
+  fi
+}
+
 if [[ -d .git && -z "${MH_UPDATE_PULLED:-}" ]]; then
   msg_info "Neuer Code wird geholt"
-  git pull --ff-only --quiet
+  if [[ -n "${VOLUME_DIR}" && -f scripts/github-token.sh ]]; then
+    bash scripts/github-token.sh take "${VOLUME_DIR}" .env || true
+  fi
+  if ! github_git pull --ff-only --quiet; then
+    msg_error "GitHub hat den Code nicht herausgegeben. Das Repo ist privat: Trag im Panel unter Admin → Update einen GitHub-Token ein (oder MH_GITHUB_TOKEN=… in ${INSTALL_DIR}/.env) und starte das Update noch einmal."
+    false
+  fi
   msg_ok "Code aktuell ($(mh_version))"
   # Weiter mit der eben geholten Fassung dieses Skripts, damit neue Schritte schon bei diesem Update laufen.
   MH_UPDATE_PULLED=1 exec bash "${INSTALL_DIR}/update.sh" "$@"

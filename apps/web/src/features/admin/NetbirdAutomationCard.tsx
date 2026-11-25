@@ -3,7 +3,12 @@ import { ExternalLink, Gamepad2, Link2, Network, PlugZap, Save, TriangleAlert, U
 import { useState, type ReactElement } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { NETBIRD_DEFAULT_API, type NetbirdDiscovery, type NetbirdStatus } from '@mornihosting/shared';
+import {
+  NETBIRD_DEFAULT_API,
+  scriptCommand,
+  type NetbirdDiscovery,
+  type NetbirdStatus,
+} from '@mornihosting/shared';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CommandLine } from '@/components/command-line';
 import { Button } from '@/components/ui/button';
@@ -404,9 +409,8 @@ function DomainGame({
   );
 }
 
-/** Run once on the NetBird server: opens the Minecraft port ranges on its proxy and firewall. */
-const PORTS_SCRIPT =
-  'curl -fsSL https://raw.githubusercontent.com/pmornhart/MorniHosting/main/scripts/netbird-proxy-ports.sh | sudo bash';
+/** Run once on the NetBird server: opens the Minecraft port ranges on its proxy and firewall (asks for the GitHub token). */
+const PORTS_SCRIPT = scriptCommand('scripts/netbird-proxy-ports.sh', { sudo: true });
 
 /** Self-hosted NetBird: its proxy only lets port 443 through until each server port is opened. */
 function SelfHostedPorts({ status }: { status: NetbirdStatus }): ReactElement {

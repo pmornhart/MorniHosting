@@ -706,7 +706,10 @@
     "network_member_software": "Hinter einem Velocity-Proxy laufen nur Paper- und Purpur-Server.",
     "network_member_name_taken": "Diesen Namen gibt es im Netzwerk schon.",
     "network_member_unknown": "Diesen Server gibt es im Netzwerk nicht.",
-    "network_member_name": "Nur Kleinbuchstaben, Ziffern, „-“ und „_“."
+    "network_member_name": "Nur Kleinbuchstaben, Ziffern, „-“ und „_“.",
+    "github_token_invalid": "GitHub kennt diesen Token nicht (vertippt, abgelaufen oder gelöscht).",
+    "github_token_no_access": "Der Token darf {{repo}} nicht lesen. Erlaube beim Token „Contents: Read-only“ für dieses Repo.",
+    "github_unreachable": "GitHub ist gerade nicht erreichbar ({{host}}). Versuch es gleich noch einmal."
   },
   "update": {
     "text": "Deine Minecraft-Server laufen beim Update weiter.",
@@ -749,7 +752,35 @@
       "new": "Neue Version verfügbar",
       "failed": "Prüfung gerade nicht möglich"
     },
-    "checkedWhen": "Zuletzt geprüft {{when}}."
+    "checkedWhen": "Zuletzt geprüft {{when}}.",
+    "token": {
+      "title": "GitHub-Token",
+      "intro": "Das Repo ist privat. Mit einem GitHub-Token findet das Panel Updates, und der Updater auf dem Rechner holt damit den neuen Code.",
+      "set": "Eingerichtet",
+      "source": {
+        "panel": "hier eingetragen",
+        "env": "aus der .env (MH_GITHUB_TOKEN)"
+      },
+      "expires": "läuft am {{date}} ab",
+      "expiresSoon_one": "läuft morgen ab – trag rechtzeitig einen neuen ein",
+      "expiresSoon_other": "läuft in {{count}} Tagen ab – trag rechtzeitig einen neuen ein",
+      "noExpiry": "ohne Ablaufdatum",
+      "missing": "Noch kein Token eingetragen.",
+      "field": "Neuer GitHub-Token",
+      "placeholder": "github_pat_…",
+      "save": "Token speichern",
+      "replace": "Ersetzen",
+      "cancel": "Abbrechen",
+      "saved": "Token gespeichert. Update-Prüfung und Updater nutzen ihn jetzt.",
+      "howTo": "So bekommst du einen: auf GitHub einen „Fine-grained token“ erstellen, bei „Repository access“ nur {{repo}} wählen und bei „Permissions“ → „Contents“ „Read-only“. Ein Ablaufdatum musst du wählen (höchstens ein Jahr) – das Panel erinnert dich auf Discord, bevor er abläuft.",
+      "create": "Token auf GitHub erstellen",
+      "hidden": "Der Token wird verschlüsselt gespeichert und nie wieder angezeigt.",
+      "problem": {
+        "private": "Das Repo ist privat – ohne Token findet das Panel keine Updates.",
+        "token_invalid": "GitHub nimmt den Token nicht mehr an (abgelaufen oder gelöscht). Trag einen neuen ein.",
+        "token_no_access": "Der Token darf {{repo}} nicht lesen. Erlaube beim Token „Contents: Read-only“ für dieses Repo."
+      }
+    }
   },
   "players": {
     "online": "Gerade online",
@@ -1675,7 +1706,8 @@
       "via_disable": "Alle Versionen (ViaVersion) ausgeschaltet",
       "server_mornicraft": "MorniCraft-Einstellungen geändert",
       "netbird_domain_server": "Server direkt auf der Domain geändert",
-      "netbird_forwards": "Weitere Domains über den Verteiler geändert"
+      "netbird_forwards": "Weitere Domains über den Verteiler geändert",
+      "panel_github_token": "GitHub-Token eingetragen"
     }
   },
   "ddos": {

@@ -198,10 +198,10 @@ Proxmox-Server, einen Mini-PC oder eine VM. Wähle **einen** der drei Wege:
 
 ### A) Proxmox: ein Befehl, fertig (empfohlen)
 
-In Proxmox den Host öffnen (z. B. `pve`) → **Shell** → diese Zeile einfügen:
+In Proxmox den Host öffnen (z. B. `pve`) → **Shell** → diese Zeile einfügen. Das Repo ist privat: Der Befehl fragt nach deinem [GitHub-Token](docs/github-token.md) (wird beim Tippen nicht angezeigt).
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/pmornhart/MorniHosting/main/proxmox/mornihosting.sh)"
+read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/mornihosting.sh?ref=main' && bash "$f"
 ```
 
 | CPU     | RAM  | Platte | System    | Adresse danach             |
@@ -218,13 +218,13 @@ Spielserver von selbst am Laufen – nur wenn du den Container über Proxmox sto
 [Mehr dazu](docs/dauerbetrieb.md).
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/pmornhart/MorniHosting/main/proxmox/dauerbetrieb.sh)"
+read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/dauerbetrieb.sh?ref=main' && bash "$f"
 ```
 
 ### B) Debian oder Ubuntu (Server, VM, Mini-PC)
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/pmornhart/MorniHosting/main/install.sh)"
+read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/install.sh?ref=main' && bash "$f"
 ```
 
 Installiert Docker (falls nötig), legt das Panel nach `/opt/mornihosting`, erzeugt eine `.env` mit zufälligem
@@ -233,9 +233,12 @@ Geheimnis und richtet den Update-Knopf ein.
 ### C) Von Hand mit Docker Compose (auch Windows mit Docker Desktop)
 
 ```bash
-git clone https://github.com/pmornhart/MorniHosting.git
+# Das Repo ist privat: mit GitHub-Token klonen (fragt danach, ohne ihn anzuzeigen)
+read -rsp 'GitHub-Token: ' GH_TOKEN && echo
+git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" clone https://github.com/pmornhart/MorniHosting.git
 cd MorniHosting
 cp .env.example .env
+echo "MH_GITHUB_TOKEN=$GH_TOKEN" >> .env   # für Updates (die .env kommt nie ins Repo)
 # In der .env bei MH_SECRET einen langen Zufallswert eintragen, z. B. aus: openssl rand -hex 32
 docker compose up -d
 ```
@@ -387,7 +390,7 @@ NetBird-Dashboards ein. Läuft NetBird auf dem Rechner mit MorniHosting, überni
 Ports, nimmt MorniHosting nach außen denselben Port wie der Server (`minecraft.deine-domain.de` für 25565). Gib
 die Ports dann einmal beim Dienst `netbird-proxy` in der `docker-compose.yml` deines NetBird-Servers und in dessen
 Firewall frei, z. B. `25565-25575/tcp` und `/udp`, `19132-19140/udp` und `24454-24460/udp` – automatisch mit
-`curl -fsSL https://raw.githubusercontent.com/pmornhart/MorniHosting/main/scripts/netbird-proxy-ports.sh | sudo bash` auf dem NetBird-Server. Die genaue Liste steht im Panel
+`read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/scripts/netbird-proxy-ports.sh?ref=main' && sudo bash "$f"` auf dem NetBird-Server. Die genaue Liste steht im Panel
 unter **Admin-Bereich → NetBird**.
 
 ### Von Hand
@@ -476,7 +479,11 @@ MorniHosting folgt dem neuesten Stand von `main` auf GitHub – ein eigenes Rele
 - **Reagiert der Updater nicht** (z. B. weil er auf dem Rechner nicht eingerichtet ist), sagt das Panel das nach
   zwei Minuten und zeigt den Befehl für die Konsole.
 - **Auf der Konsole:** `update` (nach Weg A oder B) bzw. `sudo /opt/mornihosting/update.sh`.
-- **Weg C (von Hand):** `git pull` und danach `docker compose up -d --build`.
+- **Weg C (von Hand):** `bash scripts/github-token.sh git .env pull` (holt mit dem Token aus der `.env`) und
+  danach `docker compose up -d --build`.
+- **Privates Repo:** Update-Prüfung und Updater brauchen einen [GitHub-Token](docs/github-token.md). Eintragen
+  unter **Admin-Bereich → Updates → GitHub-Token** (oder `MH_GITHUB_TOKEN=…` in der `.env`). Das Panel erinnert
+  dich auf Discord, bevor er abläuft.
 
 Gebaut wird immer aus dem eben geholten Code. Wer lieber das fertige Image von ghcr.io nimmt, trägt in der `.env`
 `MH_IMAGE_TAG=latest` (oder eine Version) ein. Deine Minecraft-Server sind eigene Container und laufen während des

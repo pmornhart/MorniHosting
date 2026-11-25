@@ -148,6 +148,9 @@ export interface BuiltApp {
 const BODY_LIMIT_MB = 2;
 const GLOBAL_RATE_LIMIT = 600;
 const HOST_SAMPLE_SECONDS = 5;
+/** How often the panel asks GitHub on its own (token reminders); a check is cached for an hour anyway. */
+const UPDATE_WATCH_HOURS = 6;
+const UPDATE_WATCH_MS = UPDATE_WATCH_HOURS * MS_PER_HOUR;
 const SERVER_ERROR_FROM = 500;
 const COMPRESS_MIN_BYTES = 1024;
 const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
@@ -357,7 +360,8 @@ export async function buildApp(options: BuildOptions): Promise<BuiltApp> {
   registerAuditRoutes(app, ctx);
   registerSettingsRoutes(app, ctx);
   registerTransferRoutes(app, ctx, createTransferService(ctx));
-  registerSystemRoutes(app, createUpdateService(ctx));
+  const updates = createUpdateService(ctx, alerts);
+  registerSystemRoutes(app, updates);
   registerDdosRoutes(app, ddos);
   registerQuotaRoutes(app, createQuotaService(ctx, servers));
   registerPreloadRoutes(app, createPreloadService(ctx, servers));
@@ -409,6 +413,8 @@ export async function buildApp(options: BuildOptions): Promise<BuiltApp> {
       intervals.push(setInterval(() => mail.purgeStale(), MS_PER_HOUR));
       files.purgeOld();
       intervals.push(setInterval(() => files.purgeOld(), MS_PER_HOUR));
+      // Reminds before the GitHub token runs out (private repository), also when nobody opens the panel.
+      intervals.push(setInterval(() => void updates.watch().catch(() => undefined), UPDATE_WATCH_MS));
       backups.init();
       ddos.init();
       void https.init();

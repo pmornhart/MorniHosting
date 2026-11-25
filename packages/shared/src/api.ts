@@ -13,6 +13,7 @@ import {
 } from './software.js';
 import type { NetbirdServerInfo } from './netbird.js';
 import type { AlertEvent } from './notify.js';
+import type { GithubProblem, GithubTokenState } from './github.js';
 
 export const LOCALES = ['de', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -870,6 +871,12 @@ export interface UpdateInfo {
   readonly checkedAt: string | null;
   /** The last check failed (no internet, GitHub limit); the panel tries again later. */
   readonly checkFailed: boolean;
+  /** Why it failed when the GitHub token is the cause (private repository, token refused …). */
+  readonly checkProblem: GithubProblem | null;
+  /** The GitHub token for the private repository. */
+  readonly token: GithubTokenState;
+  /** Where the code comes from ("owner/name"), for the token help. */
+  readonly repo: string;
   /** True when the host updater (install.sh) is installed and listening. */
   readonly canSelfUpdate: boolean;
   readonly updating: boolean;

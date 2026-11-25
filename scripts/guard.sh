@@ -62,8 +62,11 @@ NETBIRD_GIVE_UP_AFTER=10
 # Neustart reißt seinen eigenen Versuch ab (Philip, 16.11.: 443 Neustarts in 7 Stunden, keiner half).
 NETBIRD_SLOW_RESTART_EVERY=10
 NETBIRD_LOGIN_SENT="${STATE_DIR}/netbird-login-sent"
+# Das Repo ist privat: der Befehl fragt nach dem GitHub-Token (ohne ihn anzuzeigen) und schickt ihn als Header mit.
 # shellcheck disable=SC2016 # der Befehl wird so, wie er ist, in die Meldung geschrieben
-EXIT_FIX_COMMAND='bash -c "$(curl -fsSL https://raw.githubusercontent.com/pmornhart/MorniHosting/main/scripts/netbird-exit-node.sh)"'
+EXIT_FIX_COMMAND='read -rsp '"'"'GitHub-Token: '"'"' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf '"'"'header = "Authorization: Bearer %s"\n'"'"' "$GH_TOKEN") -H '"'"'Accept: application/vnd.github.raw+json'"'"' -o "$f" '"'"'https://api.github.com/repos/pmornhart/MorniHosting/contents/scripts/netbird-exit-node.sh?ref=main'"'"' && bash "$f"'
+# Hilfsskript für den GitHub-Token (privates Repo) neben diesem Skript.
+GITHUB_TOKEN_SCRIPT="$(dirname "${SCRIPT_PATH}")/github-token.sh"
 EXIT_SETTLE_SECONDS=8
 PANEL_EXIT_NAME="${BRAND} Ausgang"
 EXIT_OURS="${STATE_DIR}/exit-deselected"
@@ -127,6 +130,19 @@ event() {
   mkdir -p "${STATE_DIR}"
   printf '%s}\n' "${line}" >>"${PENDING_EVENTS}"
   flush_events
+}
+
+# Ein im Panel eingetragener GitHub-Token (privates Repo) liegt im Datenvolume, bis er in der .env steht – dort
+# nutzen ihn update.sh und install.sh. So gilt er spätestens nach einer Minute, nicht erst beim nächsten Update.
+sync_github_token() {
+  [[ -f "${GITHUB_TOKEN_SCRIPT}" ]] || return 0
+  command -v docker >/dev/null 2>&1 || return 0
+  local volume said
+  volume="$(timeout 10 docker volume inspect -f '{{ .Mountpoint }}' "${VOLUME_NAME}" 2>/dev/null || true)"
+  [[ -n "${volume}" && -f "${volume}/update/github-token" ]] || return 0
+  said="$(bash "${GITHUB_TOKEN_SCRIPT}" take "${volume}" "${ENV_FILE}" 2>&1 || true)"
+  [[ -n "${said}" ]] && log "${said}"
+  return 0
 }
 
 # Gesammelte Meldungen ins Datenvolume des Panels (geht erst, wenn Docker läuft – bis dahin bleiben sie liegen).
@@ -654,6 +670,7 @@ ensure_live_restore() {
 
 check() {
   flush_events
+  sync_github_token
   if command -v netbird >/dev/null 2>&1; then
     # Erst den toten Ausgang weg (der nimmt auch DNS mit), dann DNS, dann NetBird selbst.
     drop_dead_exit

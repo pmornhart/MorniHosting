@@ -83,6 +83,10 @@ export const DEMO_USER = 'philip';
 export const DEMO_PASSWORD = 'minecraft1';
 const LATEST_VERSION = 'b886c33';
 const CSRF = 'demo';
+/** The demo token runs out in a while; a new one in the demo lasts a year. */
+const DEMO_TOKEN_DAYS = 200;
+const YEAR_DAYS = 365;
+const DAY_MS = 86_400_000;
 
 const recording = JSON.parse(recordingText) as Recording;
 const SHIFT_MS = Date.now() - Date.parse(recording.recordedAt);
@@ -272,6 +276,13 @@ const state = {
     url: 'https://github.com/pmornhart/MorniHosting/commits/main',
     checkedAt: nowIso(),
     checkFailed: false,
+    checkProblem: null,
+    token: {
+      set: true,
+      source: 'panel',
+      expiresAt: new Date(Date.now() + DEMO_TOKEN_DAYS * DAY_MS).toISOString(),
+    },
+    repo: 'pmornhart/MorniHosting',
     canSelfUpdate: true,
     updating: false,
     run: null,
@@ -1378,6 +1389,22 @@ const ROUTES: readonly (readonly [string, string, Handler])[] = [
     },
   ],
   ['GET', '/api/system/update', () => ok(state.update)],
+  [
+    'PUT',
+    '/api/system/github-token',
+    () => {
+      state.update = {
+        ...state.update,
+        checkProblem: null,
+        token: {
+          set: true,
+          source: 'panel',
+          expiresAt: new Date(Date.now() + YEAR_DAYS * DAY_MS).toISOString(),
+        },
+      };
+      return ok(state.update);
+    },
+  ],
   ['GET', '/api/ddos', () => ok(ddosNow())],
   ['PUT', '/api/ddos', ({ body }) => setDdos(body)],
   [

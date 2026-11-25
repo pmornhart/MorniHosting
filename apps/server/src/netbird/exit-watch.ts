@@ -16,8 +16,8 @@ const CHECK_EVERY_MS = CHECK_EVERY_MINUTES * MS_PER_MINUTE;
 const FAILS_BEFORE_ALERT = 2;
 const FIRST_CHECK_MS = 60_000;
 const ALERT_KEY = 'netbird-exit';
-const FIX_COMMAND =
-  'bash -c "$(curl -fsSL https://raw.githubusercontent.com/pmornhart/MorniHosting/main/scripts/netbird-exit-node.sh)"';
+/** Fetches the exit script from the private repository (asks for the GitHub token) and runs it. */
+const FIX_SCRIPT = 'scripts/netbird-exit-node.sh';
 
 export interface ExitWatch {
   readonly start: () => void;
@@ -104,7 +104,7 @@ export function createExitWatch(
       status: 'action',
       action:
         'Diesen Befehl als root auf dem NetBird-Server einfügen. Danach schaltet sich der Ausgang spätestens nach 10 Minuten von selbst wieder ein.',
-      command: FIX_COMMAND,
+      command: scriptCommand(FIX_SCRIPT, { repo: ctx.config.updateRepo, branch: ctx.config.updateBranch }),
     });
   };
 

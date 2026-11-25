@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # MorniHosting – Installation auf Debian/Ubuntu (auch im Proxmox-LXC oder in einer VM).
 #
-#   bash -c "$(curl -fsSL https://raw.githubusercontent.com/pmornhart/MorniHosting/main/install.sh)"
+# Das Repo ist privat – mit GitHub-Token (fragt danach, ohne ihn anzuzeigen):
+#   read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/install.sh?ref=main' && bash "$f"
+#
+# Der Token (GH_TOKEN oder MH_GITHUB_TOKEN) landet als MH_GITHUB_TOKEN in der .env; damit holen Updates den Code.
 #
 # Was passiert: Docker wird installiert (falls nötig), das Panel landet in /opt/mornihosting,
 # eine .env mit zufälligem Geheimnis wird angelegt, das Panel startet, und der Host-Updater
@@ -23,6 +26,7 @@ mh_version() {
 INSTALL_DIR="${MH_INSTALL_DIR:-/opt/mornihosting}"
 REPO_URL="${MH_REPO_URL:-https://github.com/pmornhart/MorniHosting.git}"
 BRANCH="${MH_BRANCH:-main}"
+GITHUB_TOKEN_VALUE="${MH_GITHUB_TOKEN:-${GH_TOKEN:-}}"
 VOLUME_NAME="mornihosting-data"
 PANEL_UID=1000
 
@@ -33,6 +37,25 @@ BL=$'\e[36m'
 CL=$'\e[0m'
 
 msg_info() { printf ' %s…%s %s\n' "${YW}" "${CL}" "$1"; }
+# git mit dem GitHub-Token (privates Repo). Vor dem ersten Klonen gibt es scripts/github-token.sh noch nicht,
+# darum hier dieselbe Regel: Token über Umgebungsvariablen, nie auf der Befehlszeile.
+git_with_token() {
+  export GIT_TERMINAL_PROMPT=0
+  if [[ ! "${GITHUB_TOKEN_VALUE}" =~ ^[A-Za-z0-9_]{20,255}$ ]]; then
+    git "$@"
+    return
+  fi
+  local header version
+  header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GITHUB_TOKEN_VALUE}" | base64 -w0)"
+  version="$(git --version | awk '{ print $3 }')"
+  # GIT_CONFIG_COUNT kennt git erst ab 2.31 (Debian 12: 2.39); ältere bekommen es als -c.
+  if [[ "$(printf '2.31\n%s\n' "${version}" | sort -V | head -1)" == "2.31" ]]; then
+    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="${header}" git "$@"
+  else
+    git -c "http.https://github.com/.extraheader=${header}" "$@"
+  fi
+}
+
 msg_ok() { printf ' %s✔%s %s\n' "${GN}" "${CL}" "$1"; }
 msg_error() { printf ' %s✖%s %s\n' "${RD}" "${CL}" "$1" >&2; }
 
@@ -71,10 +94,15 @@ fi
 
 if [[ -d "${INSTALL_DIR}/.git" ]]; then
   msg_info "Vorhandene Installation wird aktualisiert"
-  git -C "${INSTALL_DIR}" pull --ff-only --quiet
+  [[ -n "${GITHUB_TOKEN_VALUE}" ]] ||
+    GITHUB_TOKEN_VALUE="$(grep -m1 '^MH_GITHUB_TOKEN=' "${INSTALL_DIR}/.env" 2>/dev/null | cut -d= -f2- || true)"
+  git_with_token -C "${INSTALL_DIR}" pull --ff-only --quiet
 else
   msg_info "MorniHosting wird nach ${INSTALL_DIR} geladen"
-  git clone --quiet --branch "${BRANCH}" "${REPO_URL}" "${INSTALL_DIR}"
+  if ! git_with_token clone --quiet --branch "${BRANCH}" "${REPO_URL}" "${INSTALL_DIR}"; then
+    msg_error "GitHub hat den Code nicht herausgegeben. Das Repo ist privat: mit GH_TOKEN=<GitHub-Token> starten (siehe oben im Skript)."
+    exit 1
+  fi
 fi
 msg_ok "Dateien liegen in ${INSTALL_DIR}"
 cd "${INSTALL_DIR}"
@@ -91,6 +119,9 @@ if [[ ! -f .env ]]; then
   msg_ok ".env angelegt (mit zufälligem Geheimnis)"
 else
   msg_ok ".env ist schon da und bleibt unverändert"
+fi
+if [[ -n "${GITHUB_TOKEN_VALUE}" ]] && MH_GITHUB_TOKEN="${GITHUB_TOKEN_VALUE}" bash scripts/github-token.sh save .env; then
+  msg_ok "GitHub-Token in der .env gespeichert (für Updates)"
 fi
 if NB_API="$(bash scripts/netbird-env.sh)" && [[ -n "${NB_API}" ]]; then
   msg_ok "NetBird-Server dieses Rechners: ${NB_API}"

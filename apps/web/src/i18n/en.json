@@ -706,7 +706,10 @@
     "network_member_software": "Only Paper and Purpur servers can run behind a Velocity proxy.",
     "network_member_name_taken": "This name is already taken in the network.",
     "network_member_unknown": "This server is not in the network.",
-    "network_member_name": "Lower-case letters, digits, “-” and “_” only."
+    "network_member_name": "Lower-case letters, digits, “-” and “_” only.",
+    "github_token_invalid": "GitHub does not know this token (typo, expired or deleted).",
+    "github_token_no_access": "The token may not read {{repo}}. Allow “Contents: Read-only” for this repository on the token.",
+    "github_unreachable": "GitHub cannot be reached right now ({{host}}). Try again in a moment."
   },
   "update": {
     "text": "Your Minecraft servers keep running during the update.",
@@ -749,7 +752,35 @@
       "new": "New version available",
       "failed": "Check not possible right now"
     },
-    "checkedWhen": "Last checked {{when}}."
+    "checkedWhen": "Last checked {{when}}.",
+    "token": {
+      "title": "GitHub token",
+      "intro": "The repository is private. With a GitHub token the panel finds updates, and the updater on the machine fetches the new code with it.",
+      "set": "Set up",
+      "source": {
+        "panel": "entered here",
+        "env": "from the .env (MH_GITHUB_TOKEN)"
+      },
+      "expires": "runs out on {{date}}",
+      "expiresSoon_one": "runs out tomorrow – enter a new one in time",
+      "expiresSoon_other": "runs out in {{count}} days – enter a new one in time",
+      "noExpiry": "no expiry date",
+      "missing": "No token entered yet.",
+      "field": "New GitHub token",
+      "placeholder": "github_pat_…",
+      "save": "Save token",
+      "replace": "Replace",
+      "cancel": "Cancel",
+      "saved": "Token saved. The update check and the updater use it now.",
+      "howTo": "How to get one: create a “fine-grained token” on GitHub, choose only {{repo}} under “Repository access” and “Read-only” for “Contents” under “Permissions”. You have to pick an expiry date (a year at most) – the panel reminds you on Discord before it runs out.",
+      "create": "Create a token on GitHub",
+      "hidden": "The token is stored encrypted and never shown again.",
+      "problem": {
+        "private": "The repository is private – without a token the panel finds no updates.",
+        "token_invalid": "GitHub no longer accepts the token (expired or deleted). Enter a new one.",
+        "token_no_access": "The token may not read {{repo}}. Allow “Contents: Read-only” for this repository on the token."
+      }
+    }
   },
   "players": {
     "online": "Online now",
@@ -1675,7 +1706,8 @@
       "via_disable": "All versions (ViaVersion) switched off",
       "server_mornicraft": "MorniCraft settings changed",
       "netbird_domain_server": "Server on the domain itself changed",
-      "netbird_forwards": "More domains through the router changed"
+      "netbird_forwards": "More domains through the router changed",
+      "panel_github_token": "GitHub token entered"
     }
   },
   "ddos": {

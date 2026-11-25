@@ -44,7 +44,7 @@ die Adresse bei der Installation und bei jedem `update` selbst (aus `netbird sta
 **Ports beim selbst betriebenen Proxy – automatisch:** Einmal auf dem NetBird-Server ausführen:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/pmornhart/MorniHosting/main/scripts/netbird-proxy-ports.sh | sudo bash
+read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/scripts/netbird-proxy-ports.sh?ref=main' && sudo bash "$f"
 ```
 
 Das Skript findet den `netbird-proxy`, legt neben der `docker-compose.yml` die Datei `mornihosting-ports.yml` mit den
