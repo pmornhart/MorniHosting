@@ -51,6 +51,8 @@ const envSchema = z.object({
   MH_UPDATE_BRANCH: z.string().default('main'),
   /** GitHub token for the private repository (update check, "What's new"); a broken value counts as none. */
   MH_GITHUB_TOKEN: z.string().trim().regex(GITHUB_TOKEN_PATTERN).optional().catch(undefined),
+  /** rclone for cloud backups (OneDrive, iCloud); the image brings it along. */
+  MH_RCLONE: z.string().default('/opt/rclone/rclone'),
   /** NetBird server this machine is connected to; install.sh and update.sh read it from `netbird status`. */
   MH_NETBIRD_API: netbirdApiUrlSchema.optional().catch(undefined),
   /**
@@ -95,6 +97,8 @@ export interface Config {
   readonly updateBranch: string;
   /** MH_GITHUB_TOKEN from the .env; one entered in the admin area wins. */
   readonly githubToken: string | null;
+  /** Path of the rclone program (cloud backups). */
+  readonly rcloneBin: string;
   /** Default NetBird API address: the server this machine is connected to, else NetBird Cloud. */
   readonly netbirdApi: string;
   /** Name in front of the NetBird objects and in messages, e.g. "MorniHosting" or "MoinMorni". */
@@ -154,6 +158,7 @@ export function loadConfig(env: NodeJS.ProcessEnv, version: string): Config {
     updateRepo: e.MH_UPDATE_REPO,
     updateBranch: e.MH_UPDATE_BRANCH,
     githubToken: e.MH_GITHUB_TOKEN ?? null,
+    rcloneBin: e.MH_RCLONE,
     netbirdApi: e.MH_NETBIRD_API ?? NETBIRD_DEFAULT_API,
     brand: e.MH_BRAND || DEFAULT_BRAND,
     machineHint: brandSlug(e.MH_BRAND ?? '') || brandSlug(DEFAULT_BRAND),

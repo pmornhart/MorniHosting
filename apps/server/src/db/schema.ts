@@ -2,6 +2,8 @@ import { sql } from 'drizzle-orm';
 import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type {
   Quota,
+  CloudCopyStatus,
+  CloudTarget,
   BackupSettings,
   CreateServerInput,
   CrashInfo,
@@ -223,6 +225,38 @@ export const backups = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [index('backups_server').on(t.serverId)],
+);
+
+/**
+ * Copies of backups in OneDrive/iCloud. No foreign keys: a copy stays when the backup here is deleted (by "keep")
+ * or the whole server is gone – then it is the only one left.
+ */
+export const cloudUploads = sqliteTable(
+  'cloud_uploads',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    /** The backup here; null once it is deleted here. */
+    backupId: integer('backup_id'),
+    serverId: text('server_id').notNull(),
+    target: text('target').$type<CloudTarget>().notNull(),
+    fileName: text('file_name').notNull(),
+    /** "MorniHosting/<server>/<file>" in that cloud. */
+    remotePath: text('remote_path').notNull(),
+    sizeBytes: integer('size_bytes').notNull().default(0),
+    kind: text('kind').$type<'manual' | 'scheduled' | 'before-restore'>().notNull(),
+    /** When the backup itself was made. */
+    backupAt: text('backup_at').notNull(),
+    status: text('status').$type<CloudCopyStatus>().notNull(),
+    error: text('error'),
+    attempts: integer('attempts').notNull().default(0),
+    nextTryAt: text('next_try_at'),
+    uploadedAt: text('uploaded_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('cloud_uploads_server').on(t.serverId, t.target),
+    index('cloud_uploads_backup').on(t.backupId),
+  ],
 );
 
 export const schedules = sqliteTable('schedules', {

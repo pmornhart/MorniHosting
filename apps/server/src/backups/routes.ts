@@ -4,6 +4,7 @@ import { backupSettingsSchema } from '@mornihosting/shared';
 import { actorOf, requireAuth } from '../auth/context.js';
 import type { Api, AppContext } from '../context.js';
 import { HTTP_ACCEPTED, HTTP_NO_CONTENT } from '../lib/http-status.js';
+import type { CloudService } from '../cloud/service.js';
 import type { ServerService } from '../servers/service.js';
 import type { BackupService } from './service.js';
 
@@ -15,6 +16,7 @@ export function registerBackupRoutes(
   ctx: AppContext,
   servers: ServerService,
   backups: BackupService,
+  cloud: CloudService,
 ): void {
   const allow = (request: Parameters<typeof requireAuth>[0], serverId: string): void => {
     ctx.access.assert(requireAuth(request).user, serverId, 'backups');
@@ -24,8 +26,11 @@ export function registerBackupRoutes(
   app.get('/api/servers/:id/backups', { schema: { params: idParams } }, async (request) => {
     allow(request, request.params.id);
     const disk = fs.statfsSync(ctx.config.dataDir);
+    const copies = cloud.copies(request.params.id);
     return {
-      backups: backups.list(request.params.id),
+      backups: backups
+        .list(request.params.id)
+        .map((entry) => ({ ...entry, cloud: copies.get(entry.id) ?? [] })),
       settings: backups.settings(request.params.id),
       totalBytes: backups.totalBytes(request.params.id),
       freeBytes: disk.bavail * disk.bsize,

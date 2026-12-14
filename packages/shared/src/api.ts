@@ -14,6 +14,7 @@ import {
 import type { NetbirdServerInfo } from './netbird.js';
 import type { AlertEvent } from './notify.js';
 import type { GithubProblem, GithubTokenState } from './github.js';
+import type { BackupCloudCopy } from './cloud.js';
 
 export const LOCALES = ['de', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -594,6 +595,8 @@ export interface BackupEntry {
   readonly kind: 'manual' | 'scheduled' | 'before-restore';
   readonly status: 'running' | 'done' | 'failed';
   readonly error: string | null;
+  /** Copies in OneDrive/iCloud (only when a cloud is connected). */
+  readonly cloud?: readonly BackupCloudCopy[];
 }
 
 /* ---------- Schedules ---------- */
@@ -910,6 +913,8 @@ export type WsServerMessage =
   | { readonly type: 'approvals' }
   /** A problem or its all-clear (channel "alerts", admins only). */
   | { readonly type: 'alert'; readonly alert: AlertEvent }
+  /** A cloud upload of this server's backups moved on (null: the cloud settings changed). */
+  | { readonly type: 'cloud'; readonly serverId: string | null }
   | { readonly type: 'error'; readonly code: string }
   | { readonly type: 'pong' };
 

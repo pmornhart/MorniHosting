@@ -19,6 +19,8 @@ export interface PanelEvents {
   'player.left': { serverId: string; player: string };
   'backup.done': { serverId: string; backupId: number; sizeBytes: number };
   'backup.failed': { serverId: string; backupId: number; error: string };
+  /** A cloud copy of this server's backups moved on (null: a cloud was connected, changed or removed). */
+  'cloud.changed': { serverId: string | null };
   /** Someone confirmed their sign-up and waits for an admin to let them in. */
   'user.awaiting_approval': { userId: number };
   /** Someone without the right to order asked for a server. */

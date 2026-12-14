@@ -709,7 +709,20 @@
     "network_member_name": "Nur Kleinbuchstaben, Ziffern, „-“ und „_“.",
     "github_token_invalid": "GitHub kennt diesen Token nicht (vertippt, abgelaufen oder gelöscht).",
     "github_token_no_access": "Der Token darf {{repo}} nicht lesen. Erlaube beim Token „Contents: Read-only“ für dieses Repo.",
-    "github_unreachable": "GitHub ist gerade nicht erreichbar ({{host}}). Versuch es gleich noch einmal."
+    "github_unreachable": "GitHub ist gerade nicht erreichbar ({{host}}). Versuch es gleich noch einmal.",
+    "cloud_already_here": "Dieses Backup ist schon hier.",
+    "cloud_check_failed": "Angemeldet, aber die Cloud lässt das Panel nichts anlegen: {{detail}}",
+    "cloud_fetching": "Dieses Backup wird gerade schon geholt.",
+    "cloud_icloud_password_needed": "Bitte gib dein Apple-Passwort ein.",
+    "cloud_icloud_wrong_code": "Der Code stimmt nicht. Schau nochmal auf dein Gerät und versuch es erneut.",
+    "cloud_icloud_wrong_password": "Apple-ID oder Passwort stimmt nicht.",
+    "cloud_login_failed": "Die Anmeldung hat nicht geklappt: {{detail}}",
+    "cloud_login_not_started": "Die Anmeldung ist abgelaufen. Starte sie bitte neu.",
+    "cloud_not_connected": "Diese Cloud ist nicht verbunden.",
+    "cloud_onedrive_declined": "Microsoft hat die Anmeldung abgelehnt oder sie wurde abgebrochen. Starte sie bitte neu.",
+    "cloud_onedrive_url_invalid": "Das ist nicht die richtige Adresse. Kopier die ganze Adresse aus der Adresszeile – sie beginnt mit http://localhost:53682/?code=",
+    "cloud_unavailable": "Das Cloud-Programm (rclone) fehlt auf diesem Panel.",
+    "cloud_upload_not_found": "Dieses Hochladen gibt es nicht mehr."
   },
   "update": {
     "text": "Deine Minecraft-Server laufen beim Update weiter.",
@@ -1343,7 +1356,103 @@
     "removeExclude": "{{pattern}} wieder sichern",
     "excludeHint": "Ordner mit / am Ende (logs/), Dateitypen mit Stern (*.log). Protokolle und Cache brauchst du meist nicht.",
     "title": "Backups",
-    "intro": "Sicherungen deiner Welt und Dateien. Ein Klick stellt einen früheren Stand wieder her."
+    "intro": "Sicherungen deiner Welt und Dateien. Ein Klick stellt einen früheren Stand wieder her.",
+    "cloud": {
+      "queued": "{{cloud}} · wartet",
+      "uploading": "{{cloud}} · {{percent}} %",
+      "done": "{{cloud}} ✓",
+      "failed": "{{cloud}} · nicht oben",
+      "uploadedAt": "Hochgeladen am {{when}}",
+      "retry": "Nochmal nach {{cloud}} hochladen",
+      "onlyTitle": "Nur noch in der Cloud",
+      "onlyText": "Diese Backups gibt es hier nicht mehr, aber noch in deiner Cloud. Hol eins zurück, dann kannst du es wiederherstellen.",
+      "fetch": "Zurückholen",
+      "fetchFrom": "Aus {{cloud}} holen",
+      "fetching": "Wird aus {{cloud}} geholt …",
+      "fetchingShort": "Wird geholt …",
+      "fetchFailed": "Zurückholen hat nicht geklappt: {{reason}}",
+      "hintTitle": "Kopie in der Cloud",
+      "hintOn": "Jedes fertige Backup kommt automatisch nach {{clouds}}.",
+      "hintOff": "Backups können automatisch in OneDrive oder iCloud landen – dann sind sie auch sicher, wenn dieser Rechner kaputtgeht.",
+      "hintSettings": "Cloud-Einstellungen",
+      "hintSetup": "Cloud einrichten"
+    }
+  },
+  "cloud": {
+    "names": {
+      "onedrive": "OneDrive",
+      "icloud": "iCloud"
+    },
+    "look": {
+      "off": "Nicht verbunden",
+      "problem": "Problem",
+      "paused": "Pausiert",
+      "ok": "Aktiv"
+    },
+    "account": "Konto",
+    "lastUpload": "Zuletzt hochgeladen",
+    "never": "noch nie",
+    "stored": "In der Cloud",
+    "storedValue_one": "{{count}} Backup · {{size}}",
+    "storedValue_other": "{{count}} Backups · {{size}}",
+    "waiting": "Wartet",
+    "waitingValue_one": "{{count}} Backup wartet aufs Hochladen",
+    "waitingValue_other": "{{count}} Backups warten aufs Hochladen",
+    "nothingWaits": "nichts – alles ist oben",
+    "space": "{{used}} von {{total}} belegt · {{free}} frei",
+    "problem": {
+      "login_expired": "Die Anmeldung bei {{cloud}} ist abgelaufen. Melde dich neu an – wartende Backups gehen danach von selbst hoch.",
+      "login_failed": "Die Anmeldung bei {{cloud}} klappt nicht mehr. Melde dich bitte neu an.",
+      "quota": "In {{cloud}} ist kein Platz mehr. Mach dort Platz oder stell unten „Wie viele behalten“ kleiner – das Panel versucht es dann von selbst wieder.",
+      "upload_failed": "Ein Backup kam nicht in {{cloud}} an. Das Panel versucht es von selbst wieder.",
+      "unreachable": "{{cloud}} ist gerade nicht erreichbar. Das Panel versucht es von selbst wieder."
+    },
+    "cloudSays": "{{cloud}} sagt:",
+    "enabled": "Backups hochladen",
+    "enabledHint": "Jedes fertige Backup kommt automatisch nach {{cloud}} in den Ordner „MorniHosting“. Aus = Pause, gelöscht wird nichts.",
+    "relogin": "Neu anmelden",
+    "disconnect": "Trennen",
+    "disconnectSure": "Wirklich trennen",
+    "disconnectHint": "Die Backups in der Cloud bleiben liegen. Das Panel vergisst nur die Anmeldung.",
+    "connected": "{{cloud}} ist verbunden. Das neueste Backup jedes Servers geht gleich hoch.",
+    "onedrive": {
+      "intro": "Backups landen in deinem OneDrive (privat oder Arbeit/Schule). Du meldest dich einmal bei Microsoft an, danach läuft alles von selbst.",
+      "step1": "1. Bei Microsoft anmelden",
+      "start": "Anmeldung starten",
+      "again": "Neuen Link holen",
+      "open": "Microsoft-Anmeldung öffnen",
+      "step2": "2. Adresse hier einfügen",
+      "pageGone": "Nach der Anmeldung zeigt dein Browser „Seite nicht erreichbar“. Das ist richtig so: Kopier einfach die ganze Adresse oben aus der Adresszeile (sie beginnt mit http://localhost:53682/) und füg sie hier ein.",
+      "paste": "Adresse aus der Adresszeile",
+      "finish": "Verbinden"
+    },
+    "icloud": {
+      "intro": "Backups landen in deinem iCloud Drive. Du meldest dich mit deiner Apple-ID an und bestätigst mit dem Code von deinem iPhone. Apple will das alle 30 Tage neu – das Panel erinnert dich rechtzeitig.",
+      "before": "Vorher einmal am iPhone: Einstellungen → dein Name → iCloud → „Auf iCloud-Daten im Web zugreifen“ einschalten. Sonst lässt Apple das Panel nicht rein.",
+      "appleId": "Apple-ID (E-Mail)",
+      "password": "Apple-Passwort",
+      "passwordKept": "Leer lassen = gespeichertes Passwort nehmen",
+      "start": "Anmelden",
+      "privacy": "Dein Passwort wird verschlüsselt auf diesem Rechner gespeichert und nur an Apple geschickt.",
+      "pickPhone": "An welche Nummer soll Apple den Code schicken?",
+      "smsSent": "Apple hat einen Code an {{to}} geschickt.",
+      "codeOnPhone": "Apple zeigt dir jetzt auf deinem iPhone, iPad oder Mac einen 6-stelligen Code.",
+      "code": "Code",
+      "confirm": "Bestätigen",
+      "sms": "Code lieber per SMS",
+      "validUntil_one": "Anmeldung gilt bis {{date}} (noch {{count}} Tag)",
+      "validUntil_other": "Anmeldung gilt bis {{date}} (noch {{count}} Tage)"
+    },
+    "limits": {
+      "title": "Wie viele behalten",
+      "text": "Alles landet im Ordner „{{folder}}“, pro Server ein Unterordner.",
+      "keep": "Backups pro Server in der Cloud",
+      "keepHint": "Ältere werden in der Cloud gelöscht. Hier im Panel gilt weiter die Zahl im Backup-Reiter.",
+      "brake": "Upload-Bremse (Mbit/s)",
+      "brakeHint": "0 = volle Geschwindigkeit. Mit z. B. 20 bleibt dein Internet beim Hochladen flott."
+    },
+    "missingTitle": "Cloud-Programm fehlt",
+    "missingText": "Für Cloud-Backups braucht das Panel das Programm rclone. Es kommt mit dem nächsten Update automatisch mit."
   },
   "schedules": {
     "new": "Routine erstellen",
@@ -1707,7 +1816,12 @@
       "server_mornicraft": "MorniCraft-Einstellungen geändert",
       "netbird_domain_server": "Server direkt auf der Domain geändert",
       "netbird_forwards": "Weitere Domains über den Verteiler geändert",
-      "panel_github_token": "GitHub-Token eingetragen"
+      "panel_github_token": "GitHub-Token eingetragen",
+      "cloud_connect": "Cloud verbunden",
+      "cloud_settings": "Cloud-Einstellungen geändert",
+      "cloud_enable": "Cloud-Upload an- oder ausgeschaltet",
+      "cloud_disconnect": "Cloud getrennt",
+      "backup_cloud_fetch": "Backup aus der Cloud zurückgeholt"
     }
   },
   "ddos": {
@@ -1871,6 +1985,7 @@
     "sections": {
       "domain": "Domain & HTTPS",
       "update": "Updates",
+      "cloud": "Cloud-Backups",
       "passwords": "Passwörter",
       "settings": "Einstellungen",
       "netbird": "NetBird",
@@ -1902,6 +2017,7 @@
       "domain": "Deine eigene Domain: Server-Adressen wie name.mornihosting.de, HTTPS und die Adresse des Panels.",
       "netbird": "Für Server ohne Portfreigabe: NetBird verbindet sie mit deiner Domain.",
       "update": "Neue Funktionen und Fehlerbehebungen mit einem Klick einspielen.",
+      "cloud": "Server-Backups landen automatisch in OneDrive oder iCloud – eins von beiden oder beides.",
       "passwords": "Jemand hat sein Passwort vergessen? Hier setzt du es zurück.",
       "settings": "Adressen im Heimnetz, CurseForge-Schlüssel, Zeitzone und Sprache.",
       "ddos": "Schützt deine Server und das Panel vor Flut-Angriffen, so gut das zu Hause geht.",
@@ -2743,6 +2859,10 @@
       "backup-failed": {
         "title": "Backup fehlgeschlagen",
         "text": "Ein Backup konnte nicht gespeichert werden."
+      },
+      "cloud-backup": {
+        "title": "Cloud-Backup",
+        "text": "Ein Backup kam nicht in OneDrive oder iCloud an, oder die Anmeldung dort läuft bald ab."
       },
       "disk": {
         "title": "Festplatte fast voll",

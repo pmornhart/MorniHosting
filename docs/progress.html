@@ -132,8 +132,8 @@ footer { color: var(--muted); font-size: 13px; }
 <script type="application/json" id="data">
 {
   "goal": "Ein selbst gehostetes Panel für Minecraft-Server: alles, was man braucht, so einfach wie die Panels der großen Hoster.",
-  "updated": "2026-11-25T10:30:00+00:00",
-  "now": "Privates Repo: Updates und Einzeiler laufen über den GitHub-Token.",
+  "updated": "2026-12-14T16:30:00+00:00",
+  "now": "Backups landen automatisch in OneDrive und/oder iCloud.",
   "steps": [
     {
       "title": "Vorbereitung",
@@ -599,9 +599,39 @@ footer { color: var(--muted); font-size: 13px; }
       "title": "Privates Repo: alles über den GitHub-Token",
       "status": "fertig",
       "detail": "Update-Prüfung, „Was ist neu?“, Updater (git pull), install.sh, Proxmox-Quick-Start, Dauerbetrieb und die Befehle für den NetBird-Server holen den Code mit einem GitHub-Token. Eintragen unter Admin → Updates (verschlüsselt, nie wieder angezeigt) oder MH_GITHUB_TOKEN in der .env; der Wächter übernimmt ihn in die .env. Discord-Erinnerung 14/7/3/1 Tag vor dem Ablauf und wenn GitHub ihn ablehnt. Einzeiler fragen nach dem Token, er steht nie auf einer Befehlszeile. 475 Tests."
+    },
+    {
+      "title": "Backups in OneDrive oder iCloud",
+      "status": "fertig",
+      "detail": "Admin-Bereich → Cloud-Backups: OneDrive (bei Microsoft anmelden, Adresse aus der Adresszeile einfügen) und/oder iCloud (Apple-ID, Passwort, Code vom iPhone; alle 30 Tage neu, Erinnerung vorher). Jedes fertige Backup geht automatisch hoch (MorniHosting/<Server>/), eins nach dem anderen, mit Upload-Bremse; in der Cloud bleiben die neuesten 14 je Server. Backup-Reiter zeigt OneDrive ✓ / iCloud 45 % / wartet / nicht oben (nochmal) und „Nur noch in der Cloud“ mit Zurückholen. Fehler (abgemeldet, voll, nicht erreichbar) als Discord/Mail-Meldung mit Lösung, Neuversuche nach 1/5/30 Min., 2 und 6 Std. rclone v1.76.0 im Image (Prüfsumme). 492 Tests + 5 Playwright-Abläufe; nur mit nachgebauten Clouds und echtem rclone geprüft."
     }
   ],
   "shots": [
+    {
+      "img": "progress/cloud-verbunden.webp",
+      "caption": "Cloud-Backups: OneDrive und iCloud verbunden",
+      "time": "2026-12-14T16:30:00+00:00"
+    },
+    {
+      "img": "progress/cloud-backups-reiter.webp",
+      "caption": "Backup-Reiter: Haken je Cloud, „Nur noch in der Cloud“ zum Zurückholen",
+      "time": "2026-12-14T16:30:00+00:00"
+    },
+    {
+      "img": "progress/cloud-onedrive.webp",
+      "caption": "OneDrive verbinden: Adresse aus der Adresszeile einfügen",
+      "time": "2026-12-14T16:30:00+00:00"
+    },
+    {
+      "img": "progress/cloud-icloud-code.webp",
+      "caption": "iCloud verbinden: Code vom iPhone",
+      "time": "2026-12-14T16:30:00+00:00"
+    },
+    {
+      "img": "progress/cloud-handy.webp",
+      "caption": "Backup-Reiter auf dem Handy",
+      "time": "2026-12-14T16:30:00+00:00"
+    },
     {
       "img": "progress/github-token-fehlt.webp",
       "caption": "Updates ohne Token: Repo ist privat, Token eintragen",
@@ -781,11 +811,11 @@ footer { color: var(--muted); font-size: 13px; }
   "files": [
     {
       "tag": "neu",
-      "path": "apps/server/test/guard-product.test.ts, PUT /api/netbird/domain-server, WebSocket-Kanal „alerts“"
+      "path": "apps/server/src/cloud/ (rclone, store, login, service, routes), Tabelle cloud_uploads (0015), packages/shared/src/cloud.ts, CloudBackupSection.tsx, servers/backups/CloudCopies.tsx, test/cloud.test.ts + fake-rclone, docs/cloud-backup.md"
     },
     {
       "tag": "geändert",
-      "path": "apps/server/src/netbird/ (client, exit, service, routes, exit-watch), alerts/service.ts, ws.ts, gateway/service.ts, config.ts (MH_BRAND), scripts/guard.sh, scripts/netbird-proxy-ports.sh, proxmox/dauerbetrieb.sh, NetBird-Karten + embed.ts, Texte de/en, docs/netbird.md, docs/dauerbetrieb.md"
+      "path": "Dockerfile (rclone v1.76.0 mit Prüfsumme), backups/ (Zurückholen), ws.ts, notify.ts (Art „Cloud-Backup“), Admin-Bereich (Reiter), Backup-Reiter, Texte de/en, README, .env.example"
     }
   ],
   "eta": null,

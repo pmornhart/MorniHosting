@@ -107,7 +107,7 @@ deiner Domain und Add-ons wie Bedrock-Spieler, Voice-Chat oder tägliche Backups
     <td><img src="docs/screenshots/schedules.webp" alt="Zeitpläne"></td>
   </tr>
   <tr>
-    <td><b>Backups</b><br>Per Klick oder geplant, die Welt wird vorher gespeichert, Wiederherstellen legt eine Sicherheitskopie an.</td>
+    <td><b>Backups</b><br>Per Klick oder geplant, die Welt wird vorher gespeichert, Wiederherstellen legt eine Sicherheitskopie an – auf Wunsch automatisch in OneDrive oder iCloud.</td>
     <td><b>Zeitpläne ohne Cron</b><br>„Jeden Tag um 04:00 neu starten“ – mit Vorwarnung im Spiel-Chat.</td>
   </tr>
   <tr>
@@ -175,7 +175,7 @@ deiner Domain und Add-ons wie Bedrock-Spieler, Voice-Chat oder tägliche Backups
 | ✦ **MorniCraft**          | Fertiger Freunde-Server mit unserem eigenen Plugin ([auch einzeln](https://github.com/pmornhart/MorniCraft)): Spawn-Insel über dem Meer, /home, /tpa, Start-Elytra, Leiste rechts – alles im Dashboard einstellbar. |
 | 🧑‍⚖️ **Team-Dashboard**     | `/teamdashboard` im Spiel: Webseite für Moderatoren und Owner mit allen Spielern, Inventar, Gefängnis, Stumm, Banns und Strafen-Verlauf – Knöpfe je nach Rolle, Regeln ändern für Owner.                            |
 | 📱 **Bedrock-Spieler**    | Geyser und Floodgate mit einem Schalter: Freunde auf Handy, Konsole oder Windows spielen auf deinem Java-Server mit.                                                                                                |
-| 💾 **Backups**            | Per Klick oder geplant, Welt wird vorher gespeichert, Aufbewahrung, Ausschlüsse, Download, Wiederherstellen mit Sicherheitskopie.                                                                                   |
+| 💾 **Backups**            | Per Klick oder geplant, Welt wird vorher gespeichert, Aufbewahrung, Ausschlüsse, Download, Wiederherstellen mit Sicherheitskopie, automatisch in OneDrive oder iCloud.                                              |
 | ⏰ **Zeitpläne**          | Neustart, Backup oder Befehl – „jeden Tag um 04:00“ statt Cron-Syntax, mit Vorwarnung im Spiel-Chat.                                                                                                                |
 | 📊 **Statistik**          | CPU, RAM, TPS und Spieler über die letzte Stunde, 24 Stunden oder 7 Tage.                                                                                                                                           |
 | 🔔 **Benachrichtigungen** | Discord, Slack, Microsoft Teams oder eigene Webhooks: Server gestartet oder abgestürzt, Backup fertig, Spieler beigetreten.                                                                                         |
@@ -458,6 +458,25 @@ Jeder sieht nur, was zu seiner Rolle passt:
 | Owner, Admin         | alles, dazu Koordinaten, Ränge vergeben und die Server-Regeln ändern         |
 
 Die Seite braucht eine Panel-Domain (Admin-Bereich → Domain). Alles, was dort passiert, landet im Strafen-Verlauf.
+
+## Backups in OneDrive oder iCloud
+
+**Admin-Bereich → Cloud-Backups:** OneDrive, iCloud oder beide verbinden – danach landet jedes fertige Backup von
+selbst in deiner Cloud (Ordner `MorniHosting/<Server>/`). Im Backup-Reiter steht unter jedem Backup, ob es oben ist;
+Backups, die nur noch in der Cloud liegen, holst du mit einem Klick zurück.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/cloud-backup.webp" alt="OneDrive und iCloud im Admin-Bereich verbunden"></td>
+    <td width="50%"><img src="docs/screenshots/backups.webp" alt="Backup-Reiter mit OneDrive- und iCloud-Haken"></td>
+  </tr>
+</table>
+
+- **OneDrive:** bei Microsoft anmelden, danach die Adresse aus der Adresszeile ins Panel kopieren – fertig.
+- **iCloud:** Apple-ID, Passwort und der Code vom iPhone. Apple will das alle 30 Tage neu, das Panel erinnert dich.
+- Klappt etwas nicht (voll, abgemeldet), kommt eine Meldung mit dem, was zu tun ist. Das Panel versucht es von selbst wieder.
+
+👉 Schritt für Schritt: [docs/cloud-backup.md](docs/cloud-backup.md)
 
 ## Umzug auf ein anderes Panel
 

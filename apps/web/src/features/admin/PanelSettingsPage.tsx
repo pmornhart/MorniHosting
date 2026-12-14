@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowUpCircle,
   CircleDollarSign,
+  CloudUpload,
   Download,
   FileText,
   ExternalLink,
@@ -19,7 +20,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactElement, type R
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { LOCALES, type Locale, type PanelSettings } from '@mornihosting/shared';
+import { LOCALES, type CloudStatus, type Locale, type PanelSettings } from '@mornihosting/shared';
 import { EmptyState, PageHeader } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -42,6 +43,8 @@ import { DnsDomainCard } from './DnsDomainCard';
 import { NetbirdAutomationCard } from './NetbirdAutomationCard';
 import { PasswordResetCard } from './PasswordResetCard';
 import { UpdateSection } from './UpdateSection';
+import { CloudBackupSection } from './CloudBackupSection';
+import { cloudQuery } from './cloud';
 import { DdosSection } from './DdosSection';
 import { QuotaSection } from './QuotaSection';
 import { PreloadSection } from './PreloadSection';
@@ -55,6 +58,7 @@ const TABS = [
   { key: 'domain', icon: Globe },
   { key: 'netbird', icon: Network },
   { key: 'update', icon: ArrowUpCircle },
+  { key: 'cloud', icon: CloudUpload },
   { key: 'ddos', icon: Shield },
   { key: 'quotas', icon: Gauge },
   { key: 'preload', icon: Download },
@@ -126,6 +130,16 @@ function Toggle({
   );
 }
 
+/** Green dot: a cloud takes the backups; red: one has a problem. */
+function cloudBadge(status: CloudStatus | undefined): ReactNode {
+  const connected = status?.targets.filter((target) => target.connected) ?? [];
+  if (!connected.length) return null;
+  const trouble = connected.some((target) => target.problem !== null);
+  return (
+    <span className={cn('size-2 rounded-full', trouble ? 'bg-destructive' : 'bg-success')} aria-hidden />
+  );
+}
+
 /**
  * The admin area: the panel's domain, updates, password resets for others, and panel-wide settings
  * (address shown to players, CurseForge key, time zone, language).
@@ -148,6 +162,7 @@ export function PanelSettingsPage(): ReactElement {
   const navigate = useNavigate();
   const tab = tabOf(hash);
   const { data: update } = useQuery({ ...updateQuery, retry: false, enabled: me.user.isAdmin });
+  const { data: cloud } = useQuery({ ...cloudQuery, retry: false, enabled: me.user.isAdmin });
   // On a phone the tabs scroll sideways: keep the open one in view.
   useEffect(() => {
     document
@@ -307,6 +322,7 @@ export function PanelSettingsPage(): ReactElement {
 
   const badges: Partial<Record<Tab, ReactNode>> = {
     domain: draft.panelDomain ? <span className="size-2 rounded-full bg-success" aria-hidden /> : null,
+    cloud: cloudBadge(cloud),
     update: update?.available ? (
       <span className="rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">
         {update.behind || '!'}
@@ -402,6 +418,7 @@ export function PanelSettingsPage(): ReactElement {
       </>
     ),
     update: <UpdateSection />,
+    cloud: <CloudBackupSection />,
     ddos: <DdosSection />,
     quotas: <QuotaSection />,
     preload: <PreloadSection />,

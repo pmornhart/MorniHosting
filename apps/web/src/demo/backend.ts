@@ -44,6 +44,9 @@ import {
   type WsClientMessage,
   type WsServerMessage,
   type TeamSettings,
+  CLOUD_FOLDER,
+  CLOUD_KEEP_DEFAULT,
+  CLOUD_TARGETS,
 } from '@mornihosting/shared';
 import { teamDemoAction, teamDemoRules, teamDemoSettings, teamDemoView } from './team-demo';
 import { VOICE_CHAT_SOFTWARE } from '@/features/servers/settings/VoiceChatCard';
@@ -1389,6 +1392,34 @@ const ROUTES: readonly (readonly [string, string, Handler])[] = [
     },
   ],
   ['GET', '/api/system/update', () => ok(state.update)],
+  [
+    'GET',
+    '/api/cloud',
+    () =>
+      ok({
+        available: true,
+        folder: CLOUD_FOLDER,
+        keep: CLOUD_KEEP_DEFAULT,
+        bwlimitMbit: 0,
+        targets: CLOUD_TARGETS.map((target) => ({
+          target,
+          connected: false,
+          enabled: false,
+          account: null,
+          connectedAt: null,
+          expiresAt: null,
+          lastUploadAt: null,
+          problem: null,
+          problemDetail: null,
+          space: null,
+          waiting: 0,
+          stored: 0,
+          storedBytes: 0,
+          pendingLogin: false,
+        })),
+      }),
+  ],
+  ['GET', '/api/servers/:id/backups/cloud', () => ok({ backups: [] })],
   [
     'PUT',
     '/api/system/github-token',
