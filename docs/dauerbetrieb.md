@@ -3,7 +3,7 @@
 Einmal auf dem **Proxmox-Host** (nicht im Container) ausführen:
 
 ```bash
-read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/dauerbetrieb.sh?ref=main' && bash "$f"
+read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/dauerbetrieb.sh?ref=main' && bash "$f"
 ```
 
 Das Repo ist privat: Der Befehl fragt nach deinem [GitHub-Token](github-token.md) (wird nicht angezeigt). Anderer
@@ -88,7 +88,7 @@ Die Wächter schreiben ihre Ereignisse nach `<Datenvolume>/guard/events.jsonl`; 
 Einmal auf dem NetBird-Server (dem Ausgang) als root:
 
 ```bash
-read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/scripts/netbird-exit-node.sh?ref=main' && bash "$f"
+read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/scripts/netbird-exit-node.sh?ref=main' && bash "$f"
 ```
 
 Erlaubt das Weiterleiten, öffnet die Firewall für NetBird-Verkehr (auch wenn Docker die FORWARD-Kette sperrt), mit NAT,

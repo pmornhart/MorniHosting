@@ -53,7 +53,7 @@ export function scriptCommand(file: string, options: ScriptCommandOptions = {}):
   return [
     `read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN`,
     `f="$(mktemp)"`,
-    `curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" '${url}'`,
+    `curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" '${url}'`,
     `${options.sudo ? 'sudo ' : ''}bash "$f"`,
   ].join(' && ');
 }

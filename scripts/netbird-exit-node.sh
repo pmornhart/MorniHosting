@@ -2,7 +2,7 @@
 # MorniHosting: diesen Rechner (meist den NetBird-Server, z. B. einen VPS) zum NetBird-Ausgang machen.
 # Einmal als root ausführen – danach hält er sich selbst am Laufen:
 #
-#   read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/scripts/netbird-exit-node.sh?ref=main' && bash "$f"
+#   read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/scripts/netbird-exit-node.sh?ref=main' && bash "$f"
 #
 # Das Repo ist privat: der Befehl fragt nach deinem GitHub-Token (wird nicht angezeigt) und holt damit das Skript.
 #

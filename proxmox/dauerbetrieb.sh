@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # MorniHosting Dauerbetrieb – einmal auf dem PROXMOX-HOST ausführen, danach läuft alles von selbst:
 #
-#   read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/dauerbetrieb.sh?ref=main' && bash "$f"
+#   read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/dauerbetrieb.sh?ref=main' && bash "$f"
 #
 # Das Repo ist privat: der Befehl fragt nach deinem GitHub-Token (wird nicht angezeigt) und holt damit das Skript.
 #

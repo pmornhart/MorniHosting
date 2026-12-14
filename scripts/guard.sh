@@ -64,7 +64,7 @@ NETBIRD_SLOW_RESTART_EVERY=10
 NETBIRD_LOGIN_SENT="${STATE_DIR}/netbird-login-sent"
 # Das Repo ist privat: der Befehl fragt nach dem GitHub-Token (ohne ihn anzuzeigen) und schickt ihn als Header mit.
 # shellcheck disable=SC2016 # der Befehl wird so, wie er ist, in die Meldung geschrieben
-EXIT_FIX_COMMAND='read -rsp '"'"'GitHub-Token: '"'"' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf '"'"'header = "Authorization: Bearer %s"\n'"'"' "$GH_TOKEN") -H '"'"'Accept: application/vnd.github.raw+json'"'"' -o "$f" '"'"'https://api.github.com/repos/pmornhart/MorniHosting/contents/scripts/netbird-exit-node.sh?ref=main'"'"' && bash "$f"'
+EXIT_FIX_COMMAND='read -rsp '"'"'GitHub-Token: '"'"' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf '"'"'header = "Authorization: Bearer %s"\n'"'"' "$GH_TOKEN") -H '"'"'Accept: application/vnd.github.raw+json'"'"' -o "$f" '"'"'https://api.github.com/repos/pmornhart/MorniHosting/contents/scripts/netbird-exit-node.sh?ref=main'"'"' && bash "$f"'
 # Hilfsskript für den GitHub-Token (privates Repo) neben diesem Skript.
 GITHUB_TOKEN_SCRIPT="$(dirname "${SCRIPT_PATH}")/github-token.sh"
 EXIT_SETTLE_SECONDS=8

@@ -2,7 +2,7 @@
 # MorniHosting – Installation auf Debian/Ubuntu (auch im Proxmox-LXC oder in einer VM).
 #
 # Das Repo ist privat – mit GitHub-Token (fragt danach, ohne ihn anzuzeigen):
-#   read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/install.sh?ref=main' && bash "$f"
+#   read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/install.sh?ref=main' && bash "$f"
 #
 # Der Token (GH_TOKEN oder MH_GITHUB_TOKEN) landet als MH_GITHUB_TOKEN in der .env; damit holen Updates den Code.
 #

@@ -48,8 +48,12 @@ Alle Befehle in README und Anleitungen sehen so aus – sie fragen nach dem Toke
 holen das Skript über die GitHub-API und führen es aus einer Datei aus:
 
 ```bash
-read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/<Pfad>?ref=main' && bash "$f"
+read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/<Pfad>?ref=main' && bash "$f"
 ```
+
+Ist das Repo öffentlich, drückst du bei „GitHub-Token“ einfach **Enter** – ohne Token schickt der Befehl gar
+keinen Anmelde-Header mit, und GitHub gibt das Skript so heraus. Updates im Panel und `update` brauchen dann
+ebenfalls keinen Token.
 
 Der Token geht über eine Konfig-Datei an `curl` und steht nie auf der Befehlszeile (die sähe jeder mit `ps`).
 Skripte, die weitere Dateien brauchen (der Proxmox-Quick-Start holt `install.sh` und den Host-Wächter), finden

@@ -2,7 +2,7 @@
 # MorniHosting – Proxmox-Quick-Start (Stil der community-scripts.org).
 # Auf dem Proxmox-Host in der Shell ausführen:
 #
-#   read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/mornihosting.sh?ref=main' && bash "$f"
+#   read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/mornihosting.sh?ref=main' && bash "$f"
 #
 # Das Repo ist privat: der Befehl fragt nach deinem GitHub-Token (wird nicht angezeigt). Das Skript holt damit
 # install.sh und den Host-Wächter, und der Token landet im Container als MH_GITHUB_TOKEN in der .env (für Updates).

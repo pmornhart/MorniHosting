@@ -198,10 +198,10 @@ Proxmox-Server, einen Mini-PC oder eine VM. Wähle **einen** der drei Wege:
 
 ### A) Proxmox: ein Befehl, fertig (empfohlen)
 
-In Proxmox den Host öffnen (z. B. `pve`) → **Shell** → diese Zeile einfügen. Das Repo ist privat: Der Befehl fragt nach deinem [GitHub-Token](docs/github-token.md) (wird beim Tippen nicht angezeigt).
+In Proxmox den Host öffnen (z. B. `pve`) → **Shell** → diese Zeile einfügen. Das Repo ist privat: Der Befehl fragt nach deinem [GitHub-Token](docs/github-token.md) (wird beim Tippen nicht angezeigt). Ist das Repo öffentlich, einfach Enter drücken.
 
 ```bash
-read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/mornihosting.sh?ref=main' && bash "$f"
+read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/mornihosting.sh?ref=main' && bash "$f"
 ```
 
 | CPU     | RAM  | Platte | System    | Adresse danach             |
@@ -218,13 +218,13 @@ Spielserver von selbst am Laufen – nur wenn du den Container über Proxmox sto
 [Mehr dazu](docs/dauerbetrieb.md).
 
 ```bash
-read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/dauerbetrieb.sh?ref=main' && bash "$f"
+read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/dauerbetrieb.sh?ref=main' && bash "$f"
 ```
 
 ### B) Debian oder Ubuntu (Server, VM, Mini-PC)
 
 ```bash
-read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/install.sh?ref=main' && bash "$f"
+read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/install.sh?ref=main' && bash "$f"
 ```
 
 Installiert Docker (falls nötig), legt das Panel nach `/opt/mornihosting`, erzeugt eine `.env` mit zufälligem
@@ -390,7 +390,7 @@ NetBird-Dashboards ein. Läuft NetBird auf dem Rechner mit MorniHosting, überni
 Ports, nimmt MorniHosting nach außen denselben Port wie der Server (`minecraft.deine-domain.de` für 25565). Gib
 die Ports dann einmal beim Dienst `netbird-proxy` in der `docker-compose.yml` deines NetBird-Servers und in dessen
 Firewall frei, z. B. `25565-25575/tcp` und `/udp`, `19132-19140/udp` und `24454-24460/udp` – automatisch mit
-`read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/scripts/netbird-proxy-ports.sh?ref=main' && sudo bash "$f"` auf dem NetBird-Server. Die genaue Liste steht im Panel
+`read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/scripts/netbird-proxy-ports.sh?ref=main' && sudo bash "$f"` auf dem NetBird-Server. Die genaue Liste steht im Panel
 unter **Admin-Bereich → NetBird**.
 
 ### Von Hand

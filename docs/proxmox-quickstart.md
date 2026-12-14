@@ -10,7 +10,7 @@ nach deinem [GitHub-Token](github-token.md) (wird beim Tippen nicht angezeigt). 
 Weitere und speichert den Token im Container für spätere Updates.
 
 ```bash
-read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/mornihosting.sh?ref=main' && bash "$f"
+read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/mornihosting.sh?ref=main' && bash "$f"
 ```
 
 Es erscheint eine Zusammenfassung mit den Standardwerten:
@@ -32,7 +32,7 @@ Container braucht, richtet das Skript immer ein – du kannst NetBird also auch 
 Ohne Rückfragen geht es auch, indem du die Werte vorher setzt:
 
 ```bash
-read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/mornihosting.sh?ref=main' && CTID=210 RAM=12288 CORES=6 DISK=64 NETBIRD_SETUP_KEY=<KEY> bash "$f"
+read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/mornihosting.sh?ref=main' && CTID=210 RAM=12288 CORES=6 DISK=64 NETBIRD_SETUP_KEY=<KEY> bash "$f"
 ```
 
 ## 2. Panel öffnen
@@ -83,7 +83,7 @@ Deine Minecraft-Server laufen während des Updates weiter.
 Proxmox VE 8.
 
 **Ich will lieber eine VM.** Dann in der VM (Debian 12 oder Ubuntu 24.04) einfach
-`read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/install.sh?ref=main' && bash "$f"` ausführen.
+`read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/install.sh?ref=main' && bash "$f"` ausführen.
 
 **Wie viel RAM brauche ich?** Pro Server: Vanilla oder Paper 2–4 GB, Modpacks 6–10 GB. Dazu
 etwa 1 GB für das System. Das Panel warnt, wenn du mehr RAM verteilst, als frei ist.
