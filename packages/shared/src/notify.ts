@@ -17,6 +17,7 @@ export const NOTIFY_KINDS = [
   'server-crash',
   'server-restart',
   'backup-failed',
+  'cloud-backup',
   'disk',
   'panel-restart',
   'docker',
@@ -43,6 +44,7 @@ export const NOTIFY_KIND_INFO: Readonly<
   'server-crash': { topic: 'crashes', selfFixing: false },
   'server-restart': { topic: 'crashes', selfFixing: true },
   'backup-failed': { topic: 'crashes', selfFixing: false },
+  'cloud-backup': { topic: 'crashes', selfFixing: false },
   disk: { topic: 'crashes', selfFixing: false },
   'panel-restart': { topic: 'crashes', selfFixing: true },
   docker: { topic: 'crashes', selfFixing: true },
@@ -66,6 +68,7 @@ export const NOTIFY_KIND_INFO: Readonly<
 const ALERT_KEY_KINDS: Readonly<Record<string, NotifyKind>> = {
   server: 'server-restart',
   backup: 'backup-failed',
+  cloud: 'cloud-backup',
   mail: 'mail-failed',
   'netbird-exit': 'netbird-exit',
   'netbird-heal': 'netbird-heal',

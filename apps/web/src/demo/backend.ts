@@ -44,6 +44,9 @@ import {
   type WsClientMessage,
   type WsServerMessage,
   type TeamSettings,
+  CLOUD_FOLDER,
+  CLOUD_KEEP_DEFAULT,
+  CLOUD_TARGETS,
 } from '@mornihosting/shared';
 import { teamDemoAction, teamDemoRules, teamDemoSettings, teamDemoView } from './team-demo';
 import { VOICE_CHAT_SOFTWARE } from '@/features/servers/settings/VoiceChatCard';
@@ -83,6 +86,10 @@ export const DEMO_USER = 'philip';
 export const DEMO_PASSWORD = 'minecraft1';
 const LATEST_VERSION = 'b886c33';
 const CSRF = 'demo';
+/** The demo token runs out in a while; a new one in the demo lasts a year. */
+const DEMO_TOKEN_DAYS = 200;
+const YEAR_DAYS = 365;
+const DAY_MS = 86_400_000;
 
 const recording = JSON.parse(recordingText) as Recording;
 const SHIFT_MS = Date.now() - Date.parse(recording.recordedAt);
@@ -272,6 +279,13 @@ const state = {
     url: 'https://github.com/pmornhart/MorniHosting/commits/main',
     checkedAt: nowIso(),
     checkFailed: false,
+    checkProblem: null,
+    token: {
+      set: true,
+      source: 'panel',
+      expiresAt: new Date(Date.now() + DEMO_TOKEN_DAYS * DAY_MS).toISOString(),
+    },
+    repo: 'pmornhart/MorniHosting',
     canSelfUpdate: true,
     updating: false,
     run: null,
@@ -1378,6 +1392,50 @@ const ROUTES: readonly (readonly [string, string, Handler])[] = [
     },
   ],
   ['GET', '/api/system/update', () => ok(state.update)],
+  [
+    'GET',
+    '/api/cloud',
+    () =>
+      ok({
+        available: true,
+        folder: CLOUD_FOLDER,
+        keep: CLOUD_KEEP_DEFAULT,
+        bwlimitMbit: 0,
+        targets: CLOUD_TARGETS.map((target) => ({
+          target,
+          connected: false,
+          enabled: false,
+          account: null,
+          connectedAt: null,
+          expiresAt: null,
+          lastUploadAt: null,
+          problem: null,
+          problemDetail: null,
+          space: null,
+          waiting: 0,
+          stored: 0,
+          storedBytes: 0,
+          pendingLogin: false,
+        })),
+      }),
+  ],
+  ['GET', '/api/servers/:id/backups/cloud', () => ok({ backups: [] })],
+  [
+    'PUT',
+    '/api/system/github-token',
+    () => {
+      state.update = {
+        ...state.update,
+        checkProblem: null,
+        token: {
+          set: true,
+          source: 'panel',
+          expiresAt: new Date(Date.now() + YEAR_DAYS * DAY_MS).toISOString(),
+        },
+      };
+      return ok(state.update);
+    },
+  ],
   ['GET', '/api/ddos', () => ok(ddosNow())],
   ['PUT', '/api/ddos', ({ body }) => setDdos(body)],
   [

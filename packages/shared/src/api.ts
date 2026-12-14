@@ -13,6 +13,8 @@ import {
 } from './software.js';
 import type { NetbirdServerInfo } from './netbird.js';
 import type { AlertEvent } from './notify.js';
+import type { GithubProblem, GithubTokenState } from './github.js';
+import type { BackupCloudCopy } from './cloud.js';
 
 export const LOCALES = ['de', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -593,6 +595,8 @@ export interface BackupEntry {
   readonly kind: 'manual' | 'scheduled' | 'before-restore';
   readonly status: 'running' | 'done' | 'failed';
   readonly error: string | null;
+  /** Copies in OneDrive/iCloud (only when a cloud is connected). */
+  readonly cloud?: readonly BackupCloudCopy[];
 }
 
 /* ---------- Schedules ---------- */
@@ -870,6 +874,12 @@ export interface UpdateInfo {
   readonly checkedAt: string | null;
   /** The last check failed (no internet, GitHub limit); the panel tries again later. */
   readonly checkFailed: boolean;
+  /** Why it failed when the GitHub token is the cause (private repository, token refused …). */
+  readonly checkProblem: GithubProblem | null;
+  /** The GitHub token for the private repository. */
+  readonly token: GithubTokenState;
+  /** Where the code comes from ("owner/name"), for the token help. */
+  readonly repo: string;
   /** True when the host updater (install.sh) is installed and listening. */
   readonly canSelfUpdate: boolean;
   readonly updating: boolean;
@@ -903,6 +913,8 @@ export type WsServerMessage =
   | { readonly type: 'approvals' }
   /** A problem or its all-clear (channel "alerts", admins only). */
   | { readonly type: 'alert'; readonly alert: AlertEvent }
+  /** A cloud upload of this server's backups moved on (null: the cloud settings changed). */
+  | { readonly type: 'cloud'; readonly serverId: string | null }
   | { readonly type: 'error'; readonly code: string }
   | { readonly type: 'pong' };
 

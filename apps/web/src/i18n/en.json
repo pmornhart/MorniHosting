@@ -706,7 +706,23 @@
     "network_member_software": "Only Paper and Purpur servers can run behind a Velocity proxy.",
     "network_member_name_taken": "This name is already taken in the network.",
     "network_member_unknown": "This server is not in the network.",
-    "network_member_name": "Lower-case letters, digits, “-” and “_” only."
+    "network_member_name": "Lower-case letters, digits, “-” and “_” only.",
+    "github_token_invalid": "GitHub does not know this token (typo, expired or deleted).",
+    "github_token_no_access": "The token may not read {{repo}}. Allow “Contents: Read-only” for this repository on the token.",
+    "github_unreachable": "GitHub cannot be reached right now ({{host}}). Try again in a moment.",
+    "cloud_already_here": "This backup is already here.",
+    "cloud_check_failed": "Signed in, but the cloud does not let the panel create anything: {{detail}}",
+    "cloud_fetching": "This backup is already being fetched.",
+    "cloud_icloud_password_needed": "Please enter your Apple password.",
+    "cloud_icloud_wrong_code": "The code is wrong. Look at your device again and try once more.",
+    "cloud_icloud_wrong_password": "Apple ID or password is wrong.",
+    "cloud_login_failed": "The sign-in did not work: {{detail}}",
+    "cloud_login_not_started": "The sign-in has run out. Please start it again.",
+    "cloud_not_connected": "This cloud is not connected.",
+    "cloud_onedrive_declined": "Microsoft declined the sign-in or it was cancelled. Please start it again.",
+    "cloud_onedrive_url_invalid": "That is not the right address. Copy the whole address from the address bar – it starts with http://localhost:53682/?code=",
+    "cloud_unavailable": "The cloud program (rclone) is missing on this panel.",
+    "cloud_upload_not_found": "This upload no longer exists."
   },
   "update": {
     "text": "Your Minecraft servers keep running during the update.",
@@ -749,7 +765,35 @@
       "new": "New version available",
       "failed": "Check not possible right now"
     },
-    "checkedWhen": "Last checked {{when}}."
+    "checkedWhen": "Last checked {{when}}.",
+    "token": {
+      "title": "GitHub token",
+      "intro": "The repository is private. With a GitHub token the panel finds updates, and the updater on the machine fetches the new code with it.",
+      "set": "Set up",
+      "source": {
+        "panel": "entered here",
+        "env": "from the .env (MH_GITHUB_TOKEN)"
+      },
+      "expires": "runs out on {{date}}",
+      "expiresSoon_one": "runs out tomorrow – enter a new one in time",
+      "expiresSoon_other": "runs out in {{count}} days – enter a new one in time",
+      "noExpiry": "no expiry date",
+      "missing": "No token entered yet.",
+      "field": "New GitHub token",
+      "placeholder": "github_pat_…",
+      "save": "Save token",
+      "replace": "Replace",
+      "cancel": "Cancel",
+      "saved": "Token saved. The update check and the updater use it now.",
+      "howTo": "How to get one: create a “fine-grained token” on GitHub, choose only {{repo}} under “Repository access” and “Read-only” for “Contents” under “Permissions”. You have to pick an expiry date (a year at most) – the panel reminds you on Discord before it runs out.",
+      "create": "Create a token on GitHub",
+      "hidden": "The token is stored encrypted and never shown again.",
+      "problem": {
+        "private": "The repository is private – without a token the panel finds no updates.",
+        "token_invalid": "GitHub no longer accepts the token (expired or deleted). Enter a new one.",
+        "token_no_access": "The token may not read {{repo}}. Allow “Contents: Read-only” for this repository on the token."
+      }
+    }
   },
   "players": {
     "online": "Online now",
@@ -1312,7 +1356,103 @@
     "removeExclude": "Back up {{pattern}} again",
     "excludeHint": "Folders with a trailing / (logs/), file types with a star (*.log). You rarely need logs and cache.",
     "title": "Backups",
-    "intro": "Copies of your world and files. One click brings back an earlier state."
+    "intro": "Copies of your world and files. One click brings back an earlier state.",
+    "cloud": {
+      "queued": "{{cloud}} · waiting",
+      "uploading": "{{cloud}} · {{percent}} %",
+      "done": "{{cloud}} ✓",
+      "failed": "{{cloud}} · not uploaded",
+      "uploadedAt": "Uploaded on {{when}}",
+      "retry": "Upload to {{cloud}} again",
+      "onlyTitle": "Only left in the cloud",
+      "onlyText": "These backups are gone here but still in your cloud. Fetch one back, then you can restore it.",
+      "fetch": "Fetch back",
+      "fetchFrom": "Fetch from {{cloud}}",
+      "fetching": "Fetching from {{cloud}} …",
+      "fetchingShort": "Fetching …",
+      "fetchFailed": "Fetching back did not work: {{reason}}",
+      "hintTitle": "Copy in the cloud",
+      "hintOn": "Every finished backup goes to {{clouds}} on its own.",
+      "hintOff": "Backups can go to OneDrive or iCloud on their own – then they are safe even if this machine breaks.",
+      "hintSettings": "Cloud settings",
+      "hintSetup": "Set up the cloud"
+    }
+  },
+  "cloud": {
+    "names": {
+      "onedrive": "OneDrive",
+      "icloud": "iCloud"
+    },
+    "look": {
+      "off": "Not connected",
+      "problem": "Problem",
+      "paused": "Paused",
+      "ok": "Active"
+    },
+    "account": "Account",
+    "lastUpload": "Last upload",
+    "never": "never",
+    "stored": "In the cloud",
+    "storedValue_one": "{{count}} backup · {{size}}",
+    "storedValue_other": "{{count}} backups · {{size}}",
+    "waiting": "Waiting",
+    "waitingValue_one": "{{count}} backup waits to be uploaded",
+    "waitingValue_other": "{{count}} backups wait to be uploaded",
+    "nothingWaits": "nothing – all uploaded",
+    "space": "{{used}} of {{total}} used · {{free}} free",
+    "problem": {
+      "login_expired": "The sign-in to {{cloud}} has run out. Sign in again – waiting backups go up on their own afterwards.",
+      "login_failed": "The sign-in to {{cloud}} no longer works. Please sign in again.",
+      "quota": "{{cloud}} is full. Free up space there or lower “How many to keep” below – the panel tries again on its own.",
+      "upload_failed": "A backup did not reach {{cloud}}. The panel tries again on its own.",
+      "unreachable": "{{cloud}} cannot be reached right now. The panel tries again on its own."
+    },
+    "cloudSays": "{{cloud}} says:",
+    "enabled": "Upload backups",
+    "enabledHint": "Every finished backup goes to {{cloud}} on its own, into the folder “MorniHosting”. Off = pause, nothing is deleted.",
+    "relogin": "Sign in again",
+    "disconnect": "Disconnect",
+    "disconnectSure": "Really disconnect",
+    "disconnectHint": "The backups in the cloud stay there. The panel only forgets the sign-in.",
+    "connected": "{{cloud}} is connected. The newest backup of each server goes up now.",
+    "onedrive": {
+      "intro": "Backups go to your OneDrive (personal or work/school). You sign in to Microsoft once, then everything runs on its own.",
+      "step1": "1. Sign in to Microsoft",
+      "start": "Start sign-in",
+      "again": "Get a new link",
+      "open": "Open the Microsoft sign-in",
+      "step2": "2. Paste the address here",
+      "pageGone": "After the sign-in your browser shows “This site can’t be reached”. That is expected: just copy the whole address from the address bar (it starts with http://localhost:53682/) and paste it here.",
+      "paste": "Address from the address bar",
+      "finish": "Connect"
+    },
+    "icloud": {
+      "intro": "Backups go to your iCloud Drive. You sign in with your Apple ID and confirm with the code from your iPhone. Apple asks for this again every 30 days – the panel reminds you in time.",
+      "before": "Once on your iPhone first: Settings → your name → iCloud → turn on “Access iCloud Data on the Web”. Otherwise Apple does not let the panel in.",
+      "appleId": "Apple ID (email)",
+      "password": "Apple password",
+      "passwordKept": "Leave empty = use the saved password",
+      "start": "Sign in",
+      "privacy": "Your password is stored encrypted on this machine and only sent to Apple.",
+      "pickPhone": "Which number should Apple send the code to?",
+      "smsSent": "Apple sent a code to {{to}}.",
+      "codeOnPhone": "Apple now shows a 6-digit code on your iPhone, iPad or Mac.",
+      "code": "Code",
+      "confirm": "Confirm",
+      "sms": "Send the code by text instead",
+      "validUntil_one": "Sign-in valid until {{date}} ({{count}} day left)",
+      "validUntil_other": "Sign-in valid until {{date}} ({{count}} days left)"
+    },
+    "limits": {
+      "title": "How many to keep",
+      "text": "Everything goes into the folder “{{folder}}”, one subfolder per server.",
+      "keep": "Backups per server in the cloud",
+      "keepHint": "Older ones are deleted in the cloud. Here in the panel the number in the backups tab still applies.",
+      "brake": "Upload brake (Mbit/s)",
+      "brakeHint": "0 = full speed. With e.g. 20 your internet stays quick while uploading."
+    },
+    "missingTitle": "Cloud program missing",
+    "missingText": "Cloud backups need the program rclone. It comes along with the next update."
   },
   "schedules": {
     "new": "Create routine",
@@ -1675,7 +1815,13 @@
       "via_disable": "All versions (ViaVersion) switched off",
       "server_mornicraft": "MorniCraft settings changed",
       "netbird_domain_server": "Server on the domain itself changed",
-      "netbird_forwards": "More domains through the router changed"
+      "netbird_forwards": "More domains through the router changed",
+      "panel_github_token": "GitHub token entered",
+      "cloud_connect": "Cloud connected",
+      "cloud_settings": "Cloud settings changed",
+      "cloud_enable": "Cloud upload switched on or off",
+      "cloud_disconnect": "Cloud disconnected",
+      "backup_cloud_fetch": "Backup fetched back from the cloud"
     }
   },
   "ddos": {
@@ -1839,6 +1985,7 @@
     "sections": {
       "domain": "Domain & HTTPS",
       "update": "Updates",
+      "cloud": "Cloud backups",
       "passwords": "Passwords",
       "settings": "Settings",
       "netbird": "NetBird",
@@ -1870,6 +2017,7 @@
       "domain": "Your own domain: server addresses like name.example.com, HTTPS and the panel's address.",
       "netbird": "For servers without port forwarding: NetBird connects them to your domain.",
       "update": "Install new features and fixes with one click.",
+      "cloud": "Server backups go to OneDrive or iCloud on their own – one of them or both.",
       "passwords": "Someone forgot their password? Reset it here.",
       "settings": "Home network addresses, CurseForge key, time zone and language.",
       "ddos": "Protects your servers and the panel from flood attacks, as far as that is possible at home.",
@@ -2711,6 +2859,10 @@
       "backup-failed": {
         "title": "Backup failed",
         "text": "A backup could not be saved."
+      },
+      "cloud-backup": {
+        "title": "Cloud backup",
+        "text": "A backup did not reach OneDrive or iCloud, or the sign-in there runs out soon."
       },
       "disk": {
         "title": "Disk almost full",

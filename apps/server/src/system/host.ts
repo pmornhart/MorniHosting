@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import type { HostInfo } from '@mornihosting/shared';
-import type { DockerDriver } from '../docker/driver.js';
+import type { DockerDriver, HostDockerInfo } from '../docker/driver.js';
 import { BYTES_PER_GB, BYTES_PER_MB, PERCENT } from '../lib/units.js';
 
 /** Host load for the dashboard strip. /proc/stat inside a container still shows the host's CPU. */
@@ -44,6 +44,9 @@ export function sampleHostCpu(): void {
  * The smaller one is the truth; it is remembered for the quota sliders, which need it right away.
  */
 const known: { memoryBytes: number } = { memoryBytes: os.totalmem() };
+/** The smaller of Docker's and /proc's number – except for a made-up machine (demo, tests), which keeps its own. */
+const realMemory = (info: HostDockerInfo): number =>
+  info.simulated ? info.memoryBytes : Math.min(info.memoryBytes, os.totalmem());
 const REFRESH_WAIT_MS = 3000;
 
 /** RAM this machine really has, in MB. */
@@ -58,7 +61,7 @@ export async function refreshHostMemory(docker: DockerDriver): Promise<void> {
       docker.hostInfo(),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), REFRESH_WAIT_MS)),
     ]);
-    if (info) known.memoryBytes = Math.min(info.memoryBytes, os.totalmem());
+    if (info) known.memoryBytes = realMemory(info);
   } catch {
     // Docker busy: the last known number stays.
   }
@@ -82,7 +85,7 @@ export async function hostInfo(
       return { name: os.hostname(), cpus: os.cpus().length, memoryBytes: os.totalmem() };
     }
   })();
-  known.memoryBytes = Math.min(info.memoryBytes, os.totalmem());
+  known.memoryBytes = realMemory(info);
   const limited = known.memoryBytes < os.totalmem();
   const panelMb = process.memoryUsage().rss / BYTES_PER_MB;
   const disk = await (async () => {

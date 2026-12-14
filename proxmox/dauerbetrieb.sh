@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # MorniHosting Dauerbetrieb – einmal auf dem PROXMOX-HOST ausführen, danach läuft alles von selbst:
 #
-#   bash -c "$(curl -fsSL https://raw.githubusercontent.com/pmornhart/MorniHosting/main/proxmox/dauerbetrieb.sh)"
+#   read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/dauerbetrieb.sh?ref=main' && bash "$f"
+#
+# Das Repo ist privat: der Befehl fragt nach deinem GitHub-Token (wird nicht angezeigt) und holt damit das Skript.
 #
 # Was passiert:
 #   Proxmox-Host
@@ -16,19 +18,21 @@
 #     • Panel: Spielserver, die abstürzen, starten von selbst wieder (Dauerbetrieb)
 #
 # Befehle: (ohne) einrichten · status · guard (läuft per Timer) · hostguard (nur Host-Teil) · uninstall
-# Anderer Container: CTID=105 bash -c "$(curl …)"
+# Anderer Container: CTID=105 vor den Befehl setzen (… && CTID=105 bash "$f").
 # Ein anderes Produkt mit MorniHosting als Motor (z. B. MoinMorni, auch auf demselben Host): eigener Name, eigene
 # Konfiguration und eigene Einheiten je Container –
 #   MH_GUARD_NAME=moinmorni MH_BRAND=MoinMorni MH_INSTALL_DIR=/opt/moinmorni MH_CT_GUARD=/usr/local/sbin/moinmorni-guard \
 #   MH_DATA_VOLUME=moinmorni-motor-data CTID=105 bash dauerbetrieb.sh hostguard
 # Die Werte landen in /etc/<Name>-host-guard.conf; das Skript liegt als /usr/local/sbin/<Name>-host-guard bereit und
 # erkennt sein Produkt am eigenen Namen.
-# Host ohne Internet? Über den Container holen:
-#   pct exec 100 -- curl -fsSL https://raw.githubusercontent.com/pmornhart/MorniHosting/main/proxmox/dauerbetrieb.sh > /root/dauerbetrieb.sh && bash /root/dauerbetrieb.sh
+# Host ohne Internet (oder ohne Token zur Hand)? Die Fassung aus dem Container nehmen (Stand des letzten Updates):
+#   pct pull 100 /opt/mornihosting/proxmox/dauerbetrieb.sh /root/dauerbetrieb.sh && bash /root/dauerbetrieb.sh
 set -euo pipefail
 
 COMMAND="${1:-setup}"
-REPO_RAW="https://raw.githubusercontent.com/pmornhart/MorniHosting/main"
+# Das Repo ist privat: geholt wird über die GitHub-API mit dem Token aus GH_TOKEN.
+REPO_API="https://api.github.com/repos/${MH_REPO:-pmornhart/MorniHosting}/contents"
+REPO_BRANCH="${MH_BRANCH:-main}"
 # Welches Produkt: aus der Umgebung, sonst aus dem eigenen Namen (/usr/local/sbin/<Name>-host-guard), sonst MorniHosting.
 SELF_NAME="$(basename "${BASH_SOURCE[0]:-dauerbetrieb.sh}")"
 DEFAULT_NAME="mornihosting"
@@ -403,14 +407,25 @@ guard() {
   fi
 }
 
+# Dieses Skript von GitHub holen; der Token geht über eine Konfig-Datei an curl, nie auf die Befehlszeile.
+fetch_self() {
+  local url="${REPO_API}/proxmox/dauerbetrieb.sh?ref=${REPO_BRANCH}"
+  if [[ -n "${GH_TOKEN:-}" ]]; then
+    curl -fsSL -m 20 -K <(printf 'header = "Authorization: Bearer %s"\n' "${GH_TOKEN}") \
+      -H 'Accept: application/vnd.github.raw+json' -o "$1" "${url}"
+  else
+    curl -fsSL -m 20 -H 'Accept: application/vnd.github.raw+json' -o "$1" "${url}"
+  fi
+}
+
 install_host_guard() {
   local ctid="$1"
-  # Das Skript selbst holen: als Datei gestartet → kopieren; sonst von GitHub, und hat der Host kein Internet,
-  # über den Container (der hat meist welches).
+  # Das Skript selbst holen: als Datei gestartet → kopieren; sonst von GitHub (mit GH_TOKEN, privates Repo), und
+  # geht das nicht, die Fassung aus dem Container (Stand des letzten Updates).
   if [[ -f "${BASH_SOURCE[0]:-}" && "$(readlink -f "${BASH_SOURCE[0]}")" != "${HOST_GUARD}" ]]; then
     install -m 755 "${BASH_SOURCE[0]}" "${HOST_GUARD}"
-  elif curl -fsSL -m 20 "${REPO_RAW}/proxmox/dauerbetrieb.sh" -o "${HOST_GUARD}.new" ||
-    pct exec "${ctid}" -- curl -fsSL -m 20 "${REPO_RAW}/proxmox/dauerbetrieb.sh" >"${HOST_GUARD}.new"; then
+  elif fetch_self "${HOST_GUARD}.new" ||
+    pct pull "${ctid}" "${INSTALL_DIR}/proxmox/dauerbetrieb.sh" "${HOST_GUARD}.new" >/dev/null 2>&1; then
     install -m 755 "${HOST_GUARD}.new" "${HOST_GUARD}"
   fi
   rm -f "${HOST_GUARD}.new"

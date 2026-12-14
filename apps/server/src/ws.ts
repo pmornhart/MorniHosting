@@ -95,6 +95,12 @@ export function registerWebSocket(
       ctx.events.on('alert', (alert) => {
         if (subscriptions.alerts) send({ type: 'alert', alert });
       }),
+      // Upload progress of backups: people who may see the server's backups; cloud settings: admins.
+      ctx.events.on('cloud.changed', ({ serverId }) => {
+        if (!subscriptions.servers) return;
+        const allowed = serverId === null ? user.isAdmin : rightsFor(serverId).includes('backups');
+        if (allowed) send({ type: 'cloud', serverId });
+      }),
     ];
 
     socket.on('message', (raw: Buffer) => {

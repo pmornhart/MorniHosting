@@ -69,6 +69,9 @@ export function createCache<TValue>(ttlMs: number) {
     set: (key: string, value: TValue): void => {
       entries.set(key, { value, until: Date.now() + ttlMs });
     },
+    delete: (key: string): void => {
+      entries.delete(key);
+    },
     async wrap(key: string, load: () => Promise<TValue>): Promise<TValue> {
       const hit = this.get(key);
       if (hit !== undefined) return hit;

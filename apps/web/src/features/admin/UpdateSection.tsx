@@ -24,6 +24,7 @@ import { api } from '@/lib/api';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { updateQuery } from '@/features/shell/UpdateCard';
+import { GithubTokenBox } from './GithubTokenBox';
 
 const MANUAL_COMMANDS = ['update', 'sudo /opt/mornihosting/update.sh'] as const;
 const STEPS = ['pull', 'build', 'restart'] as const;
@@ -195,7 +196,7 @@ export function UpdateSection(): ReactElement {
         >
           <look.icon className="size-7" aria-hidden />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-48">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
             {t('update.title')}
           </p>
@@ -234,6 +235,8 @@ export function UpdateSection(): ReactElement {
           </>
         ) : null}
       </div>
+
+      <GithubTokenBox info={data} />
 
       {shownRun ? <RunState run={shownRun} restarting={restarting} /> : null}
 

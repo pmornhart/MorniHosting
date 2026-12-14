@@ -44,6 +44,18 @@ export interface BackupService {
   readonly settings: (serverId: string) => BackupSettings;
   readonly updateSettings: (serverId: string, settings: BackupSettings, actor: Actor) => BackupSettings;
   readonly totalBytes: (serverId: string) => number;
+  /** The folder with this server's backup files. */
+  readonly dirOf: (serverId: string) => string;
+  /** The finished ZIP of a backup, or null when it is gone (deleted, still running, failed). */
+  readonly localFile: (serverId: string, backupId: number) => string | null;
+  /** Takes a ZIP that was put into the backup folder (fetched back from the cloud) into the list. */
+  readonly adopt: (
+    serverId: string,
+    fileName: string,
+    kind: Kind,
+    createdAt: string,
+    actor: Actor,
+  ) => BackupEntry;
 }
 
 /** "logs/" → everything below logs; "*.log" → that pattern in every folder; "world/x" → the path itself. */
@@ -253,6 +265,31 @@ export function createBackupService(ctx: AppContext, servers: ServerService): Ba
       ctx.audit.record(actor, 'backup.settings', serverId, { keep: next.keep, exclude: next.exclude });
       applyRetention(serverId);
       return next;
+    },
+
+    dirOf,
+
+    localFile: (serverId, backupId) => {
+      const backup = db
+        .select()
+        .from(backups)
+        .where(and(eq(backups.serverId, serverId), eq(backups.id, backupId)))
+        .get();
+      if (backup?.status !== 'done') return null;
+      const file = path.join(dirOf(serverId), backup.fileName);
+      return fs.existsSync(file) ? file : null;
+    },
+
+    adopt: (serverId, fileName, kind, createdAt, actor) => {
+      const file = path.join(dirOf(serverId), fileName);
+      const sizeBytes = fs.statSync(file).size;
+      const row = db
+        .insert(backups)
+        .values({ serverId, fileName, kind, status: 'done', sizeBytes, createdAt })
+        .returning()
+        .get();
+      ctx.audit.record(actor, 'backup.cloud_fetch', serverId, { file: fileName });
+      return toEntry(row);
     },
 
     totalBytes: (serverId) =>

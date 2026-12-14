@@ -28,6 +28,7 @@ import { api, apiUrl } from '@/lib/api';
 import { formatBytes, formatDateTime, formatRelative } from '@/lib/format';
 import { useServer } from '../ServerLayout';
 import { TabIntro } from '@/components/tab-intro';
+import { CloudChips, CloudHintCard, CloudOnlyCard } from './CloudCopies';
 
 interface BackupsResponse {
   readonly backups: readonly BackupEntry[];
@@ -212,7 +213,7 @@ export default function BackupsTab(): ReactElement {
                 <Archive className="size-5" aria-hidden />
               )}
             </span>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-48">
               <div className="flex flex-wrap items-center gap-2">
                 <b className="text-sm font-semibold">{formatDateTime(b.createdAt)}</b>
                 <Pill tone={KIND_TONE[b.kind]} dot={false}>
@@ -221,35 +222,38 @@ export default function BackupsTab(): ReactElement {
                 {b.status === 'failed' ? <Pill tone="bad">{t('backups.failed')}</Pill> : null}
               </div>
               <p className="mt-0.5 truncate text-[12px] text-muted-foreground">{statusLine(b)}</p>
+              {b.status === 'done' ? <CloudChips serverId={server.id} copies={b.cloud ?? []} /> : null}
             </div>
-            {b.status === 'done' ? (
-              <>
+            <div className="ml-auto flex items-center gap-1">
+              {b.status === 'done' ? (
+                <>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setRestoring(b)}
+                    disabled={restore.isPending}
+                  >
+                    <RotateCcw />
+                    {t('common.restore')}
+                  </Button>
+                  <Button size="icon-sm" variant="ghost" asChild aria-label={t('common.download')}>
+                    <a href={apiUrl(`/api/servers/${server.id}/backups/${b.id}/download`)} download>
+                      <Download />
+                    </a>
+                  </Button>
+                </>
+              ) : null}
+              {b.status === 'running' ? null : (
                 <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setRestoring(b)}
-                  disabled={restore.isPending}
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={t('common.delete')}
+                  onClick={() => setDeleting(b)}
                 >
-                  <RotateCcw />
-                  {t('common.restore')}
+                  <Trash2 />
                 </Button>
-                <Button size="icon-sm" variant="ghost" asChild aria-label={t('common.download')}>
-                  <a href={apiUrl(`/api/servers/${server.id}/backups/${b.id}/download`)} download>
-                    <Download />
-                  </a>
-                </Button>
-              </>
-            ) : null}
-            {b.status === 'running' ? null : (
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label={t('common.delete')}
-                onClick={() => setDeleting(b)}
-              >
-                <Trash2 />
-              </Button>
-            )}
+              )}
+            </div>
           </div>
         ))}
       </Card>
@@ -279,12 +283,16 @@ export default function BackupsTab(): ReactElement {
           </span>
         </div>
         {list()}
+        <CloudOnlyCard serverId={server.id} />
       </div>
-      <SettingsCard
-        key={`${data.settings.keep}-${data.settings.exclude.join(',')}`}
-        serverId={server.id}
-        settings={data.settings}
-      />
+      <div className="grid min-w-0 gap-4">
+        <SettingsCard
+          key={`${data.settings.keep}-${data.settings.exclude.join(',')}`}
+          serverId={server.id}
+          settings={data.settings}
+        />
+        <CloudHintCard />
+      </div>
 
       <ConfirmDialog
         open={restoring !== null}

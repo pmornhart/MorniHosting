@@ -628,6 +628,7 @@ export function createFakeDriver(options: FakeDriverOptions): DockerDriver {
       name: `${os.hostname()} (Demo)`,
       cpus: FAKE_HOST_CPUS,
       memoryBytes: FAKE_HOST_MEMORY_GB * BYTES_PER_GB,
+      simulated: true,
     }),
     resolveHostDataDir: async () => '/fake',
     close: () => containers.forEach(clearTimers),

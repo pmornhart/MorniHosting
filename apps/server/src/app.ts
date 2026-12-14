@@ -40,6 +40,8 @@ import { registerFileRoutes } from './files/routes.js';
 import { createFileService } from './files/service.js';
 import { registerBackupRoutes } from './backups/routes.js';
 import { createBackupService } from './backups/service.js';
+import { registerCloudRoutes } from './cloud/routes.js';
+import { createCloudService, type CloudService } from './cloud/service.js';
 import { registerGeyserRoutes } from './geyser/routes.js';
 import { createGeyserService } from './geyser/service.js';
 import { createOrderService } from './orders/service.js';
@@ -141,6 +143,8 @@ export interface BuiltApp {
   /** NetBird automation; tests trigger its self-repair directly. */
   readonly netbird: NetbirdAutomation;
   readonly gateway: AddressGateway;
+  /** Cloud backups; tests run the upload queue directly. */
+  readonly cloud: CloudService;
   readonly start: () => Promise<void>;
   readonly stop: () => Promise<void>;
 }
@@ -148,6 +152,9 @@ export interface BuiltApp {
 const BODY_LIMIT_MB = 2;
 const GLOBAL_RATE_LIMIT = 600;
 const HOST_SAMPLE_SECONDS = 5;
+/** How often the panel asks GitHub on its own (token reminders); a check is cached for an hour anyway. */
+const UPDATE_WATCH_HOURS = 6;
+const UPDATE_WATCH_MS = UPDATE_WATCH_HOURS * MS_PER_HOUR;
 const SERVER_ERROR_FROM = 500;
 const COMPRESS_MIN_BYTES = 1024;
 const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
@@ -245,6 +252,7 @@ export async function buildApp(options: BuildOptions): Promise<BuiltApp> {
   notify.start();
   const alerts = createAlertService(ctx, notify);
   watchServerAlerts(ctx, servers, alerts);
+  const cloud = createCloudService(ctx, backups, alerts);
 
   // Smaller answers load faster, above all the web app's scripts on a phone. Only text-like types are packed.
   await app.register(compress, { global: true, threshold: COMPRESS_MIN_BYTES, encodings: ['br', 'gzip'] });
@@ -340,7 +348,8 @@ export async function buildApp(options: BuildOptions): Promise<BuiltApp> {
   registerItemIconRoutes(app, ctx);
   registerHeadRoutes(app, ctx);
   registerMinecraftRoutes(app, minecraftLink);
-  registerBackupRoutes(app, ctx, servers, backups);
+  registerBackupRoutes(app, ctx, servers, backups, cloud);
+  registerCloudRoutes(app, ctx, servers, cloud);
   registerScheduleRoutes(app, ctx, servers, schedules);
   registerWebhookRoutes(app, webhooks);
   registerMailRoutes(app, ctx, mail, createMailTests(ctx, mail, stalwart.client));
@@ -357,7 +366,8 @@ export async function buildApp(options: BuildOptions): Promise<BuiltApp> {
   registerAuditRoutes(app, ctx);
   registerSettingsRoutes(app, ctx);
   registerTransferRoutes(app, ctx, createTransferService(ctx));
-  registerSystemRoutes(app, createUpdateService(ctx));
+  const updates = createUpdateService(ctx, alerts);
+  registerSystemRoutes(app, updates);
   registerDdosRoutes(app, ddos);
   registerQuotaRoutes(app, createQuotaService(ctx, servers));
   registerPreloadRoutes(app, createPreloadService(ctx, servers));
@@ -396,6 +406,7 @@ export async function buildApp(options: BuildOptions): Promise<BuiltApp> {
     dns,
     netbird,
     gateway,
+    cloud,
     start: async () => {
       sampleHostCpu();
       await gateway.start();
@@ -409,7 +420,10 @@ export async function buildApp(options: BuildOptions): Promise<BuiltApp> {
       intervals.push(setInterval(() => mail.purgeStale(), MS_PER_HOUR));
       files.purgeOld();
       intervals.push(setInterval(() => files.purgeOld(), MS_PER_HOUR));
+      // Reminds before the GitHub token runs out (private repository), also when nobody opens the panel.
+      intervals.push(setInterval(() => void updates.watch().catch(() => undefined), UPDATE_WATCH_MS));
       backups.init();
+      cloud.start();
       ddos.init();
       void https.init();
       webhooks.init();
@@ -420,6 +434,7 @@ export async function buildApp(options: BuildOptions): Promise<BuiltApp> {
       await gateway.stop();
       exitWatch.stop();
       alerts.stop();
+      cloud.stop();
       intervals.forEach(clearInterval);
       schedules.shutdown();
       notify.stop();

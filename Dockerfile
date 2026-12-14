@@ -9,6 +9,32 @@ COPY plugins/mornicraft/pom.xml ./
 COPY plugins/mornicraft/src ./src
 RUN mkdir -p target && (mvn -B -q package || echo "MorniCraft konnte nicht gebaut werden" > target/BUILD_FAILED.txt)
 
+# rclone brings server backups to OneDrive and iCloud. Fixed version, checked against its sha256 per platform. If the
+# download fails, the panel is still built – it then says that cloud backups come with the next update.
+FROM node:22-alpine AS rclone
+ARG TARGETARCH
+ARG RCLONE_VERSION=v1.76.0
+ARG RCLONE_SHA256_AMD64=b00f00b3266c3764413afe599d3ec316f6f43b3e0ea8a0bc1d186d2133e46df7
+ARG RCLONE_SHA256_ARM64=ee169016675e23a69d77240565133ff7dbc9b33d16fa8f7053d4af39f1eaeb78
+WORKDIR /tmp/rclone
+RUN mkdir -p /out; \
+    arch="${TARGETARCH:-$(uname -m)}"; \
+    case "$arch" in \
+      amd64|x86_64) arch=amd64; sum="$RCLONE_SHA256_AMD64" ;; \
+      arm64|aarch64) arch=arm64; sum="$RCLONE_SHA256_ARM64" ;; \
+      *) arch=""; sum="" ;; \
+    esac; \
+    name="rclone-${RCLONE_VERSION}-linux-${arch}"; \
+    if [ -n "$arch" ] \
+      && wget -q -O rclone.zip "https://downloads.rclone.org/${RCLONE_VERSION}/${name}.zip" \
+      && printf '%s  %s\n' "$sum" rclone.zip > rclone.sha256 \
+      && sha256sum -c rclone.sha256 \
+      && unzip -q rclone.zip \
+      && install -m 755 "${name}/rclone" /out/rclone; \
+    then echo "rclone ${RCLONE_VERSION} (${arch})"; \
+    else echo "rclone konnte nicht geladen werden (${arch:-$(uname -m)})" > /out/MISSING.txt; fi; \
+    rm -rf /tmp/rclone/*
+
 FROM node:22-alpine AS build
 # Nur Bauwerkzeuge für native Module in der Bau-Stufe; ihre Versionen folgen dem Alpine-Stand des Node-Images
 # (feste apk-Versionen verschwinden aus dem Alpine-Index und würden den Bau brechen).
@@ -42,6 +68,7 @@ WORKDIR /app
 COPY --from=build /out /app/server
 COPY --from=build /src/apps/web/dist /app/web
 COPY --from=plugin /src/target/ /app/plugins/
+COPY --from=rclone /out/ /opt/rclone/
 # The node user (uid 1000) is the same user the Minecraft images write files as.
 RUN mkdir -p /data && chown 1000:1000 /data
 USER 1000:1000

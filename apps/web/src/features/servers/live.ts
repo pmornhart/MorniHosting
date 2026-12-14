@@ -78,6 +78,15 @@ export function useLiveSync(): boolean {
         [['approvals'], ['server-requests'], ['users'], serversQuery.queryKey].forEach((queryKey) => {
           void queryClient.invalidateQueries({ queryKey });
         });
+      // Cloud backups moved on (upload progress, a cloud connected): the backup list and the admin card follow.
+      if (message.type === 'cloud') {
+        const keys = message.serverId
+          ? [['cloud'], ['backups', message.serverId], ['backups-cloud', message.serverId]]
+          : [['cloud']];
+        keys.forEach((queryKey) => {
+          void queryClient.invalidateQueries({ queryKey });
+        });
+      }
     });
     return () => {
       stopSubscription();

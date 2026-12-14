@@ -2,7 +2,10 @@
 # MorniHosting – Proxmox-Quick-Start (Stil der community-scripts.org).
 # Auf dem Proxmox-Host in der Shell ausführen:
 #
-#   bash -c "$(curl -fsSL https://raw.githubusercontent.com/pmornhart/MorniHosting/main/proxmox/mornihosting.sh)"
+#   read -rsp 'GitHub-Token: ' GH_TOKEN && echo && export GH_TOKEN && f="$(mktemp)" && curl -fsSL -K <([ -z "$GH_TOKEN" ] || printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN") -H 'Accept: application/vnd.github.raw+json' -o "$f" 'https://api.github.com/repos/pmornhart/MorniHosting/contents/proxmox/mornihosting.sh?ref=main' && bash "$f"
+#
+# Das Repo ist privat: der Befehl fragt nach deinem GitHub-Token (wird nicht angezeigt). Das Skript holt damit
+# install.sh und den Host-Wächter, und der Token landet im Container als MH_GITHUB_TOKEN in der .env (für Updates).
 #
 # Legt einen Debian-12-LXC-Container an (unprivilegiert, Nesting für Docker, Netzwerk-Gerät für
 # NetBird), installiert darin MorniHosting mit install.sh und zeigt am Ende die Adresse des Panels.
@@ -14,8 +17,9 @@
 set -Eeuo pipefail
 
 APP="MorniHosting"
-INSTALL_URL="${MH_INSTALL_URL:-https://raw.githubusercontent.com/pmornhart/MorniHosting/main/install.sh}"
-DAUERBETRIEB_URL="${MH_DAUERBETRIEB_URL:-https://raw.githubusercontent.com/pmornhart/MorniHosting/main/proxmox/dauerbetrieb.sh}"
+REPO="${MH_REPO:-pmornhart/MorniHosting}"
+BRANCH="${MH_BRANCH:-main}"
+GH_TOKEN="${GH_TOKEN:-${MH_GITHUB_TOKEN:-}}"
 
 GN=$'\e[32m'
 YW=$'\e[33m'
@@ -36,6 +40,24 @@ fi
 if [[ "${EUID}" -ne 0 ]]; then
   msg_error "Bitte als root starten."
   exit 1
+fi
+
+# Eine Datei aus dem (privaten) Repo holen. Der Token geht über eine Konfig-Datei an curl, nie auf die Befehlszeile.
+gh_get() {
+  local file="$1" out="$2"
+  local url="https://api.github.com/repos/${REPO}/contents/${file}?ref=${BRANCH}"
+  if [[ -n "${GH_TOKEN}" ]]; then
+    curl -fsSL -K <(printf 'header = "Authorization: Bearer %s"\n' "${GH_TOKEN}") \
+      -H 'Accept: application/vnd.github.raw+json' -o "${out}" "${url}"
+  else
+    curl -fsSL -H 'Accept: application/vnd.github.raw+json' -o "${out}" "${url}"
+  fi
+}
+
+# Das Repo ist privat: ohne Token kommt nichts. Wer ihn nicht schon mitgegeben hat, wird gefragt.
+if [[ -z "${GH_TOKEN}" && -t 0 ]]; then
+  read -rsp ' GitHub-Token (das Repo ist privat): ' GH_TOKEN
+  printf '\n'
 fi
 
 default_storage() {
@@ -149,7 +171,20 @@ fi
 msg_ok "Container-IP: ${IP}"
 
 msg_info "MorniHosting wird im Container installiert (ein paar Minuten)"
-pct exec "${CTID}" -- bash -c "apt-get update -qq && apt-get install -y -qq curl >/dev/null && bash -c \"\$(curl -fsSL ${INSTALL_URL})\""
+# install.sh hier holen (mit Token), in den Container legen und dort starten. Der Token kommt über die
+# Standardeingabe hinein, nicht über die Befehlszeile; install.sh klont damit und speichert ihn in der .env.
+INSTALL_SCRIPT="$(mktemp)"
+if ! gh_get install.sh "${INSTALL_SCRIPT}"; then
+  msg_error "install.sh ließ sich nicht von GitHub holen. Stimmt der GitHub-Token (Contents: Read-only für ${REPO})?"
+  rm -f "${INSTALL_SCRIPT}"
+  exit 1
+fi
+pct push "${CTID}" "${INSTALL_SCRIPT}" /root/mornihosting-install.sh
+rm -f "${INSTALL_SCRIPT}"
+# shellcheck disable=SC2016 # läuft im Container, $GH_TOKEN und $rc gehören dorthin
+pct exec "${CTID}" -- bash -c 'IFS= read -r GH_TOKEN || true; export GH_TOKEN
+  apt-get update -qq && apt-get install -y -qq curl >/dev/null && bash /root/mornihosting-install.sh; rc=$?
+  rm -f /root/mornihosting-install.sh; exit "${rc}"' <<<"${GH_TOKEN}"
 msg_ok "Installation abgeschlossen"
 
 NETBIRD_OK=""
@@ -171,10 +206,10 @@ fi
 msg_info "Host-Wächter wird eingerichtet"
 # Erst herunterladen, dann ausführen (nicht direkt in bash leiten): bricht der Download ab, läuft nichts Halbes.
 GUARD_SCRIPT="$(mktemp)"
-if curl -fsSL "${DAUERBETRIEB_URL}" -o "${GUARD_SCRIPT}" && CTID="${CTID}" bash "${GUARD_SCRIPT}" hostguard >/dev/null 2>&1; then
+if gh_get proxmox/dauerbetrieb.sh "${GUARD_SCRIPT}" && CTID="${CTID}" bash "${GUARD_SCRIPT}" hostguard >/dev/null 2>&1; then
   msg_ok "Host-Wächter läuft: Container ${CTID} startet von selbst wieder, außer du stoppst ihn"
 else
-  msg_error "Host-Wächter ließ sich nicht einrichten. Später: bash -c \"\$(curl -fsSL ${DAUERBETRIEB_URL})\""
+  msg_error "Host-Wächter ließ sich nicht einrichten. Später den Dauerbetrieb-Befehl aus docs/dauerbetrieb.md ausführen."
 fi
 rm -f "${GUARD_SCRIPT}"
 
