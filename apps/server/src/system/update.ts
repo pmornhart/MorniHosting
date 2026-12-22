@@ -16,6 +16,7 @@ import type { Actor } from '../audit/service.js';
 import type { AppContext } from '../context.js';
 import { badRequest, conflict } from '../lib/errors.js';
 import { createCache, fetchResponse, upstreamToAppError, UpstreamError } from '../lib/http-client.js';
+import { unreachableReason, worthRetrying } from '../lib/unreachable.js';
 import { HTTP_FORBIDDEN, HTTP_NOT_FOUND, HTTP_UNAUTHORIZED } from '../lib/http-status.js';
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE, nowIso } from '../lib/units.js';
 import { createGithubToken, EXPIRY_HEADER, parseExpiry } from './github-token.js';
@@ -241,10 +242,17 @@ export function createUpdateService(
     ...(key ? { authorization: `Bearer ${key}` } : {}),
   });
 
+  /** One GET to GitHub; a hang or a reset (often a short gap in the line) gets one more try. */
+  const fetchGithub = (url: string, key: string | null): Promise<Response> =>
+    fetchResponse(url, { headers: headersFor(key) }).catch((err: unknown) => {
+      if (!worthRetrying(unreachableReason(err))) throw err;
+      return fetchResponse(url, { headers: headersFor(key) });
+    });
+
   /** Asks GitHub with the token (if there is one) and remembers when GitHub says it runs out. */
   const github = async (url: string): Promise<unknown> => {
     const key = token.get();
-    const response = await fetchResponse(url, { headers: headersFor(key) });
+    const response = await fetchGithub(url, key);
     if (key) token.noteExpiry(response.headers.get(EXPIRY_HEADER));
     if (!response.ok) throw new UpstreamError(url, response.status, `HTTP ${response.status}`);
     return response.json();
@@ -414,8 +422,10 @@ export function createUpdateService(
   };
 
   const setToken = async (key: string, actor: Actor): Promise<UpdateInfo> => {
-    const response = await fetchResponse(api, { headers: headersFor(key) }).catch((err: unknown) => {
-      throw upstreamToAppError(err, 'github_unreachable');
+    const response = await fetchGithub(api, key).catch((err: unknown) => {
+      // Says why (name, hang, refusal …), so the admin knows whether it is the line or GitHub.
+      const reason = unreachableReason(err);
+      throw upstreamToAppError(err, reason ? `github_unreachable_${reason}` : 'github_unreachable');
     });
     if (response.status === HTTP_UNAUTHORIZED) throw badRequest('github_token_invalid');
     if (!response.ok) throw badRequest('github_token_no_access', { repo });
