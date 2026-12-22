@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { AppError } from '../lib/errors.js';
 import { fetchResponse, UpstreamError } from '../lib/http-client.js';
 import { HTTP_BAD_GATEWAY, HTTP_FORBIDDEN, HTTP_NOT_FOUND, HTTP_UNAUTHORIZED } from '../lib/http-status.js';
+import { unreachableReason, worthRetrying } from '../lib/unreachable.js';
 
 /**
  * The few calls of NetBird's management API the panel needs: domains and machines (peers) to choose from,
@@ -12,48 +13,6 @@ import { HTTP_BAD_GATEWAY, HTTP_FORBIDDEN, HTTP_NOT_FOUND, HTTP_UNAUTHORIZED } f
 const MESSAGE_MAX = 200;
 const AUTH_FAILURES: readonly number[] = [HTTP_UNAUTHORIZED, HTTP_FORBIDDEN];
 const UNKNOWN_TOKEN = 'invalid token';
-
-/**
- * Why NetBird could not be reached, from the low-level error under fetch's "fetch failed" – shown to the admin
- * (errors.netbird_unreachable_<reason>), so "not reachable" says whether it is the name, a hang or a refusal.
- */
-type Unreachable = 'dns' | 'timeout' | 'refused' | 'tls' | 'route';
-const REASONS: Readonly<Record<string, Unreachable>> = {
-  ENOTFOUND: 'dns',
-  EAI_AGAIN: 'dns',
-  TimeoutError: 'timeout',
-  AbortError: 'timeout',
-  ETIMEDOUT: 'timeout',
-  UND_ERR_CONNECT_TIMEOUT: 'timeout',
-  ECONNREFUSED: 'refused',
-  ECONNRESET: 'refused',
-  UND_ERR_SOCKET: 'refused',
-  ENETUNREACH: 'route',
-  EHOSTUNREACH: 'route',
-  CERT_HAS_EXPIRED: 'tls',
-  ERR_TLS_CERT_ALTNAME_INVALID: 'tls',
-  DEPTH_ZERO_SELF_SIGNED_CERT: 'tls',
-  UNABLE_TO_VERIFY_LEAF_SIGNATURE: 'tls',
-  SELF_SIGNED_CERT_IN_CHAIN: 'tls',
-};
-/** Reasons that are often over a second later (a hang, a reset): one more try before giving up. */
-const RETRY: readonly Unreachable[] = ['timeout', 'refused'];
-const MAX_CAUSE_DEPTH = 5;
-
-/** The error chain (fetch wraps the real reason in "cause"), as names and codes to look up. */
-function errorNames(err: unknown, depth = 0): string[] {
-  if (!(err instanceof Error) || depth > MAX_CAUSE_DEPTH) return [];
-  const code = (err as { code?: unknown }).code;
-  return [err.name, ...(typeof code === 'string' ? [code] : []), ...errorNames(err.cause, depth + 1)];
-}
-
-export function unreachableReason(err: unknown): Unreachable | null {
-  return (
-    errorNames(err)
-      .map((name) => REASONS[name])
-      .find((reason): reason is Unreachable => reason !== undefined) ?? null
-  );
-}
 
 const domainSchema = z.object({
   id: z.string(),
@@ -311,7 +270,7 @@ export const createNetbirdClient: NetbirdClientFactory = (apiUrl, token) => {
       return await send(method, path, body).catch((err: unknown) => {
         // Reading is safe to repeat; a hang or a reset is often gone a moment later.
         const reason = unreachableReason(err);
-        if (method === 'GET' && reason && RETRY.includes(reason)) return send(method, path, body);
+        if (method === 'GET' && worthRetrying(reason)) return send(method, path, body);
         throw err;
       });
     } catch (err) {

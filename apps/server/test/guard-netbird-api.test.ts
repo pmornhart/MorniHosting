@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createNetbirdClient, unreachableReason } from '../src/netbird/client.js';
+import { createNetbirdClient } from '../src/netbird/client.js';
+import { unreachableReason } from '../src/lib/unreachable.js';
 import { AppError } from '../src/lib/errors.js';
 
 const run = promisify(execFile);

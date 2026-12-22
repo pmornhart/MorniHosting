@@ -710,6 +710,11 @@
     "github_token_invalid": "GitHub kennt diesen Token nicht (vertippt, abgelaufen oder gelöscht).",
     "github_token_no_access": "Der Token darf {{repo}} nicht lesen. Erlaube beim Token „Contents: Read-only“ für dieses Repo.",
     "github_unreachable": "GitHub ist gerade nicht erreichbar ({{host}}). Versuch es gleich noch einmal.",
+    "github_unreachable_dns": "Das Panel findet {{host}} gerade nicht (DNS). Meist geht DNS im Container kurz nicht – der Wächter repariert das innerhalb von zwei Minuten. Versuch es dann noch einmal.",
+    "github_unreachable_timeout": "{{host}} antwortet dem Panel nicht (Zeitüberschreitung, auch beim zweiten Versuch). Meist ist das Internet des Rechners gerade weg – oft, weil NetBird oder der Ausgang („Hausanschluss verstecken“) kurz hängt. Versuch es in ein, zwei Minuten noch einmal.",
+    "github_unreachable_refused": "Die Verbindung zu {{host}} wurde abgebrochen (auch beim zweiten Versuch). Meist ist das Internet des Rechners gerade gestört – oft, weil NetBird oder der Ausgang („Hausanschluss verstecken“) kurz hängt. Versuch es gleich noch einmal.",
+    "github_unreachable_tls": "Die sichere Verbindung zu {{host}} klappt nicht (Zertifikat passt nicht). Stimmen Datum und Uhrzeit des Rechners?",
+    "github_unreachable_route": "Das Panel hat gerade keinen Weg zu {{host}} (kein Netz oder der Ausgang hängt). Der Wächter prüft das jede Minute und repariert es.",
     "cloud_already_here": "Dieses Backup ist schon hier.",
     "cloud_check_failed": "Angemeldet, aber die Cloud lässt das Panel nichts anlegen: {{detail}}",
     "cloud_fetching": "Dieses Backup wird gerade schon geholt.",
@@ -770,7 +775,8 @@
     "checkedWhen": "Zuletzt geprüft {{when}}.",
     "token": {
       "title": "GitHub-Token",
-      "intro": "Das Repo ist privat. Mit einem GitHub-Token findet das Panel Updates, und der Updater auf dem Rechner holt damit den neuen Code.",
+      "intro": "Ist das Repo privat, findet das Panel Updates nur mit einem GitHub-Token, und der Updater auf dem Rechner holt damit den neuen Code.",
+      "publicNow": "Das Repo ist gerade öffentlich – Updates gehen auch ohne Token. Einen Token brauchst du erst, wenn es wieder privat wird.",
       "set": "Eingerichtet",
       "source": {
         "panel": "hier eingetragen",

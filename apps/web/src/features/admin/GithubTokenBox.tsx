@@ -70,6 +70,8 @@ export function GithubTokenBox({ info }: { info: UpdateInfo }): ReactElement {
   };
 
   const { token, checkProblem, repo } = info;
+  // GitHub answered without a token: the repo is public right now, updates work without one.
+  const publicNow = !token.set && checkProblem === null && !info.checkFailed && info.checkedAt !== null;
   const left = daysLeft(token.expiresAt);
   const soon = left !== null && left <= TOKEN_WARN_DAYS;
   const open = editing || !token.set || checkProblem !== null;
@@ -113,7 +115,9 @@ export function GithubTokenBox({ info }: { info: UpdateInfo }): ReactElement {
       {open ? (
         <>
           {token.set || checkProblem === 'private' ? null : (
-            <p className="text-muted-foreground">{t('update.token.intro')}</p>
+            <p className="text-muted-foreground">
+              {t(publicNow ? 'update.token.publicNow' : 'update.token.intro')}
+            </p>
           )}
           <p className="text-muted-foreground">{t('update.token.howTo', { repo })}</p>
           <Button asChild variant="outline" size="sm" className="justify-self-start">

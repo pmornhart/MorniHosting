@@ -141,6 +141,37 @@ describe('private repository: everything goes through the GitHub token (Philip, 
     expect(github.seen.every((auth) => auth === `Bearer ${GOOD}`)).toBe(true);
   });
 
+  test('a short gap in the line gets one more try; when it stays, the reason is named (Philip, 22.12.)', async () => {
+    t = await createTestApp({ MH_VERSION: RUNNING });
+    s = await setupAdmin(t);
+    const reset = (): TypeError =>
+      new TypeError('fetch failed', {
+        cause: Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' }),
+      });
+    // First try cut off, second goes through: saved as if nothing happened.
+    github.handle.mockRejectedValueOnce(reset());
+    expect((await setToken(GOOD)).statusCode).toBe(200);
+
+    // Cut off twice: the admin learns it is the line (a reset), not GitHub saying no.
+    github.handle.mockRejectedValueOnce(reset()).mockRejectedValueOnce(reset());
+    const failed = await setToken(GOOD);
+    expect(failed.statusCode).toBe(502);
+    expect(failed.json()).toMatchObject({
+      error: 'github_unreachable_refused',
+      params: { host: 'api.github.com' },
+    });
+
+    // No name for GitHub (DNS) is not tried twice.
+    const calls = github.handle.mock.calls.length;
+    github.handle.mockRejectedValueOnce(
+      new TypeError('fetch failed', {
+        cause: Object.assign(new Error('getaddrinfo'), { code: 'EAI_AGAIN' }),
+      }),
+    );
+    expect((await setToken(GOOD)).json()).toMatchObject({ error: 'github_unreachable_dns' });
+    expect(github.handle.mock.calls.length).toBe(calls + 1);
+  });
+
   test('reminds on Discord before the token runs out and when it stops working – each step once', async () => {
     const soon = githubDate(new Date(Date.now() + 5 * DAY_MS));
     github = privateGithub(soon);

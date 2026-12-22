@@ -710,6 +710,11 @@
     "github_token_invalid": "GitHub does not know this token (typo, expired or deleted).",
     "github_token_no_access": "The token may not read {{repo}}. Allow “Contents: Read-only” for this repository on the token.",
     "github_unreachable": "GitHub cannot be reached right now ({{host}}). Try again in a moment.",
+    "github_unreachable_dns": "The panel can't find {{host}} right now (DNS). Usually DNS in the container is briefly broken – the guard fixes that within two minutes. Then try again.",
+    "github_unreachable_timeout": "{{host}} doesn't answer the panel (timeout, also on the second try). Usually the machine's internet is briefly gone – often because NetBird or the exit (“Hide the home connection”) is stuck for a moment. Try again in a minute or two.",
+    "github_unreachable_refused": "The connection to {{host}} was cut off (also on the second try). Usually the machine's internet is briefly disturbed – often because NetBird or the exit (“Hide the home connection”) is stuck for a moment. Try again in a moment.",
+    "github_unreachable_tls": "The secure connection to {{host}} fails (certificate doesn't match). Are the machine's date and time correct?",
+    "github_unreachable_route": "The panel has no way to {{host}} right now (no network or the exit is stuck). The guard checks this every minute and fixes it.",
     "cloud_already_here": "This backup is already here.",
     "cloud_check_failed": "Signed in, but the cloud does not let the panel create anything: {{detail}}",
     "cloud_fetching": "This backup is already being fetched.",
@@ -770,7 +775,8 @@
     "checkedWhen": "Last checked {{when}}.",
     "token": {
       "title": "GitHub token",
-      "intro": "The repository is private. With a GitHub token the panel finds updates, and the updater on the machine fetches the new code with it.",
+      "intro": "If the repo is private, the panel only finds updates with a GitHub token, and the updater on the machine uses it to fetch the new code.",
+      "publicNow": "The repo is public right now – updates work without a token. You only need one once it is private again.",
       "set": "Set up",
       "source": {
         "panel": "entered here",

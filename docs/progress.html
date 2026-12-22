@@ -132,7 +132,7 @@ footer { color: var(--muted); font-size: 13px; }
 <script type="application/json" id="data">
 {
   "goal": "Ein selbst gehostetes Panel für Minecraft-Server: alles, was man braucht, so einfach wie die Panels der großen Hoster.",
-  "updated": "2026-12-21T13:30:00+00:00",
+  "updated": "2026-12-22T20:20:00+00:00",
   "now": "Backups landen automatisch in OneDrive und/oder iCloud.",
   "steps": [
     {
@@ -614,6 +614,11 @@ footer { color: var(--muted); font-size: 13px; }
       "title": "Issues-Check Dezember",
       "status": "fertig",
       "detail": "Alle 15 gemeldeten Sicherheitslücken behoben (cross-spawn, glob, minimatch, ws, semver, vite, react-router, i18next 26), pnpm audit sauber. Repo-Check ohne Befunde. eslint, globals, prettier, typescript-eslint und Playwright aktualisiert. 493 Tests + 5 Playwright-Abläufe, Texte auf Deutsch und Englisch im Browser geprüft."
+    },
+    {
+      "title": "GitHub-Token: fertiger Link und robuste Verbindung",
+      "status": "fertig",
+      "detail": "„Token auf GitHub erstellen“ öffnet GitHub mit Name, Besitzer, einem Jahr Gültigkeit und „Contents: nur lesen“ schon eingetragen. Bricht die Verbindung zu GitHub kurz ab, versucht das Panel es einmal neu und nennt sonst den Grund (DNS, Zeitüberschreitung, Abbruch …). Ist das Repo öffentlich, sagt die Box, dass Updates auch ohne Token gehen. 494 Tests."
     }
   ],
   "shots": [
