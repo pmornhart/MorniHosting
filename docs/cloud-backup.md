@@ -79,6 +79,19 @@ per Discord bzw. Mail, wenn es nicht geht. Dabei steht, was zu tun ist:
 Wenn alles wieder läuft, kommt eine Entwarnung. Die Meldungen lassen sich unter **Mein Konto →
 Benachrichtigungen → Einzeln abschalten → Cloud-Backup** stummschalten.
 
+**iCloud-Anmeldung: „Apple hat die Anmeldung schon vor der Passwort-Prüfung abgelehnt (Fehler -900007)“.**
+Bei manchen Konten lehnt Apple den ersten Schritt der Anmeldung einmal ab und nimmt ihn gleich danach an – der
+Browser auf icloud.com schickt ihn dann einfach noch einmal. Das Panel macht das auch, aber nur einmal, denn viele
+Versuche hintereinander können die Apple-ID sperren. Kommt die Meldung trotzdem:
+
+1. Im Browser auf [account.apple.com](https://account.apple.com) anmelden. Ist die Apple-ID gesperrt, dort entsperren.
+2. Ein paar Stunden warten, dann im Panel noch einmal verbinden – nicht mehrmals hintereinander probieren.
+3. Läuft das Panel über einen Ausgang im Rechenzentrum (NetBird → „Hausanschluss verstecken“), kann auch das ein
+   Grund sein: Apple misstraut solchen Adressen manchmal. Belegt ist das nicht; dann den Ausgang kurz ausschalten,
+   verbinden und wieder einschalten (die Anmeldung hält 30 Tage).
+
+Andere Fehlercodes von Apple zeigt das Panel als „Apple hat die Anmeldung abgelehnt (Fehler …)“.
+
 ## Sicherheit
 
 - Die Anmeldung bei Microsoft bzw. Apple (Schlüssel, Apple-Passwort, Vertrauens-Token) wird **verschlüsselt** mit

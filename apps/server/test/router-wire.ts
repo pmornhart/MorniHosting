@@ -3,7 +3,7 @@ import net from 'node:net';
 
 /** What the address router tests send and receive over real TCP connections. */
 
-export const varInt = (value: number): Buffer => {
+const varInt = (value: number): Buffer => {
   const bytes: number[] = [];
   const write = (v: number): void => {
     const low = v & 0x7f;

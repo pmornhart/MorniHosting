@@ -112,6 +112,17 @@ if (command === 'version') {
     out({ State: '', Option: null, Error: '', Result: '' });
   };
   if (state === '') {
+    // "<times> <code>" in apple-refuses: Apple turns down the first step that many times, as rclone 1.76 prints it.
+    const refusals = path.join(ROOT, 'apple-refuses');
+    const [times, code] = fs.existsSync(refusals)
+      ? fs.readFileSync(refusals, 'utf8').trim().split(' ')
+      : ['0'];
+    if (Number(times) > 0) {
+      fs.writeFileSync(refusals, `${Number(times) - 1} ${code}`);
+      fail(
+        `authSRPInit: HTTP error 400 (400 ) returned body: "{\\n  \\"iteration\\" : 0,\\n  \\"serviceErrors\\" : [ {\\n    \\"code\\" : \\"${code}\\",\\n    \\"suppressDismissal\\" : false\\n  } ]\\n}"`,
+      );
+    }
     if (reveal(remote.password) !== APPLE_PASSWORD)
       fail('authSRPComplete: sign in failed: incorrect username or password');
     remote._auth_session = '{"scnt":"x"}';

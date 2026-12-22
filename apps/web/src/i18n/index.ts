@@ -30,8 +30,6 @@ const firstLanguage = initialLanguage();
 void i18n.use(initReactI18next).init({
   resources: { de: { translation: de } },
   lng: 'de',
-  // No advertising line from i18next in the browser console.
-  showSupportNotice: false,
   fallbackLng: 'de',
   // Texts name the product as {{brand}}: an app that embeds these pages passes its own name (NetBird status).
   interpolation: { escapeValue: false, defaultVariables: { brand: 'MorniHosting', machine: 'mornihosting' } },

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CLOUD_FOLDER, ICLOUD_LOGIN_DAYS, type CloudQuestion, type CloudTarget } from '@mornihosting/shared';
-import { badRequest, conflict } from '../lib/errors.js';
+import { AppError, badRequest, conflict } from '../lib/errors.js';
 import { fetchJson, fetchResponse } from '../lib/http-client.js';
 import { MS_PER_DAY, MS_PER_MINUTE, MS_PER_SECOND, sleep } from '../lib/units.js';
 import type { CloudStore } from './store.js';
@@ -48,6 +48,20 @@ const ASK_SMS_CODE = 'config_2fa_sms';
 const ASK_PHONE = 'config_2fa_phone';
 const SENT_TO = 'sent to ';
 const WRONG_PASSWORD = 'incorrect username or password';
+// Apple's own reason in rclone's error text, where Go quotes the JSON body: -900007 in `\"code\" : \"-900007\"`,
+// also -20101 in `"code":"-20101"`.
+// https://regex101.com/?flavor=javascript&regex=code%5C%5C%3F%22%5Cs*%3A%5Cs*%5C%5C%3F%22(-%3F%5Cd%2B)&testString=%5C%22code%5C%22%20%3A%20%5C%22-900007%5C%22%2C
+const APPLE_CODE = /code\\?"\s*:\s*\\?"(-?\d+)/;
+/** Apple's answer to a wrong Apple ID or password. */
+const APPLE_WRONG_CREDENTIALS = '-20101';
+/**
+ * Apple turns down the very first step of the sign-in (before the password) for some accounts and takes the same
+ * request a moment later – the browser on icloud.com simply sends it again. rclone 1.76 does not, so the panel does,
+ * once: many attempts in a row can get the Apple ID locked.
+ */
+const APPLE_REFUSED_AT_START = '-900007';
+const ICLOUD_REFUSED = 'cloud_icloud_refused';
+const REFUSAL_RETRY_SECONDS = 1;
 /** Of an answer rclone gave that could not be read. */
 const SHOWN_OUTPUT_CHARS = 200;
 
@@ -95,12 +109,16 @@ const ICLOUD_QUESTIONS: Readonly<Record<string, (out: NonNullable<ConfigOut['Opt
 /** Turns rclone's complaint about an iCloud step into a message the admin area can show. */
 const icloudError = (detail: string): Error => {
   const lower = detail.toLowerCase();
-  if (lower.includes(WRONG_PASSWORD)) return badRequest('cloud_icloud_wrong_password');
+  const apple = APPLE_CODE.exec(detail)?.[1];
+  if (lower.includes(WRONG_PASSWORD) || apple === APPLE_WRONG_CREDENTIALS)
+    return badRequest('cloud_icloud_wrong_password');
+  if (apple === APPLE_REFUSED_AT_START) return badRequest(ICLOUD_REFUSED);
   if (
     lower.includes('code') &&
     (lower.includes('incorrect') || lower.includes('invalid') || lower.includes('wrong'))
   )
     return badRequest('cloud_icloud_wrong_code');
+  if (apple) return badRequest('cloud_icloud_apple_error', { code: apple });
   return badRequest('cloud_login_failed', { detail });
 };
 
@@ -260,11 +278,20 @@ export function createCloudLogin(
       const obscured = password ? await rclone.obscure(password) : saved;
       if (!obscured) throw badRequest('cloud_icloud_password_needed');
       const remote: RemoteConfig = { type: 'iclouddrive', apple_id: appleId, password: obscured };
-      const run = await rclone.run(['config', 'update', 'icloud', '--non-interactive'], {
-        remote: { name: 'icloud', config: remote },
-        timeoutMs: STEP_TIMEOUT_MINUTES * MS_PER_MINUTE,
-      });
-      return icloudStep(run, appleId, remote);
+      const signIn = async (): Promise<CloudQuestion | null> => {
+        const run = await rclone.run(['config', 'update', 'icloud', '--non-interactive'], {
+          remote: { name: 'icloud', config: remote },
+          timeoutMs: STEP_TIMEOUT_MINUTES * MS_PER_MINUTE,
+        });
+        return icloudStep(run, appleId, remote);
+      };
+      try {
+        return await signIn();
+      } catch (err) {
+        if (!(err instanceof AppError && err.code === ICLOUD_REFUSED)) throw err;
+        await sleep(REFUSAL_RETRY_SECONDS * MS_PER_SECOND);
+        return signIn();
+      }
     },
 
     icloudAnswer: async (answer) => {

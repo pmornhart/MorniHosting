@@ -303,6 +303,34 @@ describe('cloud backups: OneDrive and iCloud (Philip, 14.12.)', () => {
     expect((await target('icloud'))?.connectedAt).not.toBeNull();
   });
 
+  test('iCloud: Apple turns the first step down once (-900007) – sent again once, then a clear message', async () => {
+    const refusals = path.join(root, 'apple-refuses');
+    const signIn = async () =>
+      call('POST', '/api/cloud/icloud/login', { appleId: 'philip@icloud.com', password: 'richtig-geheim' });
+
+    // Like the browser on icloud.com: the second try goes through.
+    fs.writeFileSync(refusals, '1 -900007');
+    const once = await signIn();
+    expect(once.json<{ question: CloudQuestion }>().question).toMatchObject({ kind: 'code' });
+    expect(fs.readFileSync(refusals, 'utf8')).toBe('0 -900007');
+
+    // Turned down twice: one retry only (many attempts can lock the Apple ID), and a message instead of Apple's JSON.
+    fs.writeFileSync(refusals, '3 -900007');
+    const twice = await signIn();
+    expect(twice.statusCode).toBe(400);
+    expect(twice.json<{ error: string }>().error).toBe('cloud_icloud_refused');
+    expect(fs.readFileSync(refusals, 'utf8')).toBe('1 -900007');
+
+    // Apple's code for a wrong password, and any other code, never as raw JSON.
+    fs.writeFileSync(refusals, '1 -20101');
+    expect((await signIn()).json<{ error: string }>().error).toBe('cloud_icloud_wrong_password');
+    fs.writeFileSync(refusals, '1 -20209');
+    expect((await signIn()).json<{ error: string; params: { code: string } }>()).toMatchObject({
+      error: 'cloud_icloud_apple_error',
+      params: { code: '-20209' },
+    });
+  });
+
   test('pausing, signing out, and only admins may change it', async () => {
     await connectOnedrive();
     await call('PUT', '/api/cloud/onedrive', { enabled: false });

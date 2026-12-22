@@ -132,7 +132,7 @@ footer { color: var(--muted); font-size: 13px; }
 <script type="application/json" id="data">
 {
   "goal": "Ein selbst gehostetes Panel für Minecraft-Server: alles, was man braucht, so einfach wie die Panels der großen Hoster.",
-  "updated": "2026-12-14T16:30:00+00:00",
+  "updated": "2026-12-21T13:30:00+00:00",
   "now": "Backups landen automatisch in OneDrive und/oder iCloud.",
   "steps": [
     {
@@ -604,6 +604,16 @@ footer { color: var(--muted); font-size: 13px; }
       "title": "Backups in OneDrive oder iCloud",
       "status": "fertig",
       "detail": "Admin-Bereich → Cloud-Backups: OneDrive (bei Microsoft anmelden, Adresse aus der Adresszeile einfügen) und/oder iCloud (Apple-ID, Passwort, Code vom iPhone; alle 30 Tage neu, Erinnerung vorher). Jedes fertige Backup geht automatisch hoch (MorniHosting/<Server>/), eins nach dem anderen, mit Upload-Bremse; in der Cloud bleiben die neuesten 14 je Server. Backup-Reiter zeigt OneDrive ✓ / iCloud 45 % / wartet / nicht oben (nochmal) und „Nur noch in der Cloud“ mit Zurückholen. Fehler (abgemeldet, voll, nicht erreichbar) als Discord/Mail-Meldung mit Lösung, Neuversuche nach 1/5/30 Min., 2 und 6 Std. rclone v1.76.0 im Image (Prüfsumme). 492 Tests + 5 Playwright-Abläufe; nur mit nachgebauten Clouds und echtem rclone geprüft."
+    },
+    {
+      "title": "iCloud: Apples Ablehnung -900007",
+      "status": "fertig",
+      "detail": "Lehnt Apple den ersten Anmeldeschritt ab (Fehler -900007), versucht das Panel es nach 1 Sekunde genau ein zweites Mal – wie der Browser auf icloud.com. Klappt es dann auch nicht, kommt eine verständliche Meldung mit Lösung statt Apples Fehlertext; falsches Passwort (-20101) wird als solches erkannt."
+    },
+    {
+      "title": "Issues-Check Dezember",
+      "status": "fertig",
+      "detail": "Alle 15 gemeldeten Sicherheitslücken behoben (cross-spawn, glob, minimatch, ws, semver, vite, react-router, i18next 26), pnpm audit sauber. Repo-Check ohne Befunde. eslint, globals, prettier, typescript-eslint und Playwright aktualisiert. 493 Tests + 5 Playwright-Abläufe, Texte auf Deutsch und Englisch im Browser geprüft."
     }
   ],
   "shots": [
