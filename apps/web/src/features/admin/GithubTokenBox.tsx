@@ -15,6 +15,23 @@ import { updateQuery } from '@/features/shell/UpdateCard';
 
 /** GitHub's page for a new fine-grained token. */
 const NEW_TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new';
+/** The longest lifetime GitHub allows for a fine-grained token, in days. */
+const TOKEN_DAYS = 366;
+/**
+ * The page with everything filled in that GitHub lets a link fill in (docs: "Pre-filling fine-grained personal access
+ * token details using URL parameters"): name, owner, one year, Contents read-only. Only the repository is left to pick.
+ */
+const newTokenUrl = (repo: string): string => {
+  const [owner = ''] = repo.split('/');
+  const params = new URLSearchParams({
+    name: 'MorniHosting Updates',
+    description: `Updates für ${repo} (nur lesen)`,
+    expires_in: String(TOKEN_DAYS),
+    contents: 'read',
+  });
+  if (owner) params.set('target_name', owner);
+  return `${NEW_TOKEN_URL}?${params.toString()}`;
+};
 const MS_PER_DAY = 86_400_000;
 
 /** How the box looks: a problem with the token, it runs out soon, or all fine. */
@@ -100,13 +117,13 @@ export function GithubTokenBox({ info }: { info: UpdateInfo }): ReactElement {
           )}
           <p className="text-muted-foreground">{t('update.token.howTo', { repo })}</p>
           <Button asChild variant="outline" size="sm" className="justify-self-start">
-            <a href={NEW_TOKEN_URL} target="_blank" rel="noreferrer">
+            <a href={newTokenUrl(repo)} target="_blank" rel="noreferrer">
               <ExternalLink />
               {t('update.token.create')}
             </a>
           </Button>
           <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
-            <Field id="github-token" label={t('update.token.field')} className="min-w-0 flex-1">
+            <Field id="github-token" label={t('update.token.field')} className="min-w-0 flex-1 basis-56">
               <Input
                 id="github-token"
                 type="password"
