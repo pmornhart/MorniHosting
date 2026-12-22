@@ -787,7 +787,7 @@
       "replace": "Replace",
       "cancel": "Cancel",
       "saved": "Token saved. The update check and the updater use it now.",
-      "howTo": "How to get one: create a “fine-grained token” on GitHub, choose only {{repo}} under “Repository access” and “Read-only” for “Contents” under “Permissions”. You have to pick an expiry date (a year at most) – the panel reminds you on Discord before it runs out.",
+      "howTo": "How to get one: the button opens GitHub with everything filled in (name, valid for one year, “Contents” read-only). There, under “Repository access”, pick “Only select repositories” → {{repo}}, press “Generate token” at the bottom and paste the token here. The panel reminds you on Discord before it runs out.",
       "create": "Create a token on GitHub",
       "hidden": "The token is stored encrypted and never shown again.",
       "problem": {

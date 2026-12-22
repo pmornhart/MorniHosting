@@ -12,6 +12,14 @@ Repo, in Protokolle oder in Discord-Nachrichten.
 
 ## 1. Token erstellen
 
+**Am schnellsten:** [diesen Link öffnen](https://github.com/settings/personal-access-tokens/new?name=MorniHosting+Updates&description=Updates+f%C3%BCr+pmornhart%2FMorniHosting+%28nur+lesen%29&expires_in=366&contents=read&target_name=pmornhart)
+– Name, Besitzer, Gültigkeit (ein Jahr) und „Contents: Read-only“ sind schon eingetragen. Dort nur noch bei
+**Repository access** „Only select repositories“ → `pmornhart/MorniHosting` wählen (das kann GitHub nicht per Link
+vorgeben), unten **Generate token** drücken und den Token (`github_pat_…`) kopieren. Den gleichen Link öffnet im
+Panel der Knopf **Token auf GitHub erstellen**.
+
+Von Hand geht es so:
+
 1. GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens →
    Generate new token** ([direkt hier](https://github.com/settings/personal-access-tokens/new)).
 2. **Token name:** z. B. `MorniHosting Updates`.
